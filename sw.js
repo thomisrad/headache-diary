@@ -1,8 +1,8 @@
 // Lets the diary open with no signal. Network first, so updates arrive; cached copy when offline.
 // Only same-site files are cached. GitHub API calls (diary data) are never cached.
-const CACHE = 'headache-diary-v1';
+const CACHE = 'headache-diary-v2';
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './index.html'])));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png'])));
   self.skipWaiting();
 });
 self.addEventListener('activate', e => {
