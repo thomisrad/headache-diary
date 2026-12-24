@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Headaches">
+<meta name="theme-color" content="#c2412d">
+<title>Headache diary</title>
+<meta name="claude:search" content="A personal migraine and headache diary. Tap one big button when an attack starts, then record worst pain, medications and times, aura, symptoms and possible triggers. A month calendar shades each headache day by pain level. Similar to a pain journal or symptom log, built for a phone.">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#1e1e1c);--bg2:light-dark(#f5f5f4,#2a2a28);--bg3:light-dark(#eeece8,#323230);
+--text:light-dark(#1a1a18,#f0ede8);--text2:light-dark(#6b6b67,#a0a09c);--text3:light-dark(#9b9b97,#6b6b67);
+--line:light-dark(rgba(0,0,0,.14),rgba(255,255,255,.16));
+--info-bg:light-dark(#e6f1fb,#0c3058);--info:light-dark(#185fa5,#85b7eb);
+--ok-bg:light-dark(#eaf3de,#173404);--ok:light-dark(#3b6d11,#97c459);
+--warn-bg:light-dark(#faeeda,#412402);--warn:light-dark(#854f0b,#ef9f27);
+--bad-bg:light-dark(#fcebeb,#501313);--bad:light-dark(#a32d2d,#f09595);
+--p1:#f2d39b;--p2:#e8955a;--p3:#c2412d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg2);color:var(--text);font:16px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit;touch-action:manipulation}
+button{min-height:44px;border:.5px solid var(--line);background:var(--bg);border-radius:8px;padding:0 14px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--info);outline-offset:2px}
+input,select,textarea{font-size:16px;min-height:44px;border:.5px solid var(--line);border-radius:8px;background:var(--bg);padding:8px 10px;width:100%}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+.card{background:var(--bg);border:.5px solid var(--line);border-radius:12px;padding:16px;margin:0 0 12px}
+h2{font-size:18px;margin:0 0 8px;line-height:1.25}
+h3{font-size:15px;margin:18px 0 8px;color:var(--text2);font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.muted{color:var(--text2);font-size:14px}
+.primary{background:var(--text);color:var(--bg);border:0;font-weight:600}
+.link{background:none;border:0;color:var(--info);padding:0 4px;text-decoration:underline}
+.danger{color:var(--bad)}
+.banner{background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:10px 12px;margin:0 0 12px;font-size:14px}
+label{display:block;font-size:14px;color:var(--text2);margin:12px 0 4px}
+.check{display:flex;gap:10px;align-items:center;color:var(--text);font-size:16px;min-height:44px;margin:12px 0 0}
+.check input{width:24px;height:24px;min-height:24px;flex:none}
+.b1{background:var(--p1)}.b2{background:var(--p2)}.b3{background:var(--p3)}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:13px;font-weight:600;color:#1a1a18;white-space:nowrap}
+.pill.b3{color:#fff}.pill.b0{background:var(--bg3);color:var(--text2)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--bg);border-bottom:.5px solid var(--line)}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding-top:14px;padding-bottom:4px}
+h1{font-size:24px;margin:0;line-height:1.1}
+.sub{margin:3px 0 0;color:var(--text2);font-size:14px}
+.badge{font-size:13px;padding:4px 10px;border-radius:99px;background:var(--bg3);color:var(--text2);white-space:nowrap}
+.badge.ok{background:var(--ok-bg);color:var(--ok)}.badge.err{background:var(--warn-bg);color:var(--warn)}.badge.syncing{background:var(--info-bg);color:var(--info)}
+.ver{display:block;text-align:right;font-size:12px;color:var(--text3);margin-top:4px}
+nav{display:flex;gap:4px}
+nav button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--text2);font-weight:600}
+nav button[aria-current=page]{color:var(--text);border-bottom-color:var(--text)}
+main{padding-top:16px;padding-bottom:48px}
+</style>
+<header>
+  <div class="wrap hd">
+    <div><h1>Headache diary</h1><p class="sub" id="who">Migraine and headache log</p></div>
+    <div><span id="badge" class="badge">On this phone only</span><span class="ver" id="ver"></span></div>
+  </div>
+  <nav class="wrap" id="tabs" hidden>
+    <button data-act="tab" data-tab="today" aria-current="page">Today</button>
+    <button data-act="tab" data-tab="settings">Settings</button>
+  </nav>
+</header>
+
+<style>
+.start{width:100%;min-height:132px;font-size:26px;font-weight:700;background:var(--p3);color:#fff;border:0;border-radius:12px;line-height:1.2}
+.start small{display:block;font-size:15px;font-weight:400;opacity:.92;margin-top:6px}
+.live{border:1.5px solid var(--p3)}
+.big{font-size:40px;font-weight:700;line-height:1;margin:6px 0 4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border-radius:99px;padding:0 14px;font-size:15px}
+.chip[aria-pressed=true]{background:var(--info-bg);color:var(--info);border-color:var(--info)}
+.pain{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.pain button{padding:0;font-weight:700;font-size:17px}
+.pain button[aria-pressed=true]{color:#1a1a18;border-color:transparent}
+.pain button.b3[aria-pressed=true]{color:#fff}
+.medrow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 44px;gap:6px;align-items:end;margin-top:8px}
+.medrow button{padding:0}
+details{margin-top:16px;border-top:.5px solid var(--line)}
+summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:10px}
+.cal div{aspect-ratio:1;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;background:var(--bg2);color:var(--text)}
+.cal .wd{background:none;color:var(--text3);aspect-ratio:auto;font-size:12px;padding-bottom:2px}
+.cal .pad{background:none}
+.cal .b1,.cal .b2{color:#1a1a18}.cal .b3{color:#fff}
+.cal .hd0{box-shadow:inset 0 0 0 2px var(--p2)}
+.cal .today{outline:2px solid var(--text);outline-offset:-2px}
+.cal .fut{opacity:.4}
+.count{font-size:34px;font-weight:700;line-height:1}
+.legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;font-size:13px;color:var(--text2)}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+.item{border-top:.5px solid var(--line);padding:12px 0}
+.item:first-of-type{border-top:0}
+.medli{display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:.5px solid var(--line);padding:10px 0}
+</style>
+<main class="wrap">
+  <p id="waiting" class="muted" hidden>Loading your diary…</p>
+  <section id="connect" hidden></section>
+  <section id="setup" hidden></section>
+  <section id="today" hidden></section>
+  <section id="settings" hidden></section>
+  <p class="muted" style="text-align:center;margin-top:24px">This diary records what you enter. It does not give medical advice.</p>
+</main>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.box{background:var(--bg);width:100%;max-width:560px;max-height:90vh;overflow:auto;border-radius:12px 12px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
+@media(min-width:600px){.modal{align-items:center}.box{border-radius:12px}}
+</style>
+<div id="modal" class="modal" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="mtitle"><div id="mbody"></div></div></div>
+
+<script>
+{
+/* ================= CONFIG and RULES ================= */
+const APP_VERSION = '0.2.0';
+const CONFIG = {
+  appName: 'Headache diary',
+  triggers: ['poor sleep','too much sleep','stress','let-down after stress','skipped meal','dehydration','alcohol','caffeine change','bright or flickering light','strong smell','screen time','weather change','travel','exercise'],
+  locations: ['left side','right side','both sides','forehead','behind the eye','temples','back of head','neck']
+};
+const SYMPTOMS = ['nausea','vomiting','light sensitivity','sound sensitivity','smell sensitivity','neck pain','dizziness','fatigue','other'];
+const AURA_TYPES = ['visual','sensory','speech','other'];
+const DISABILITY = ['none','reduced','bed rest','missed work or school'];
+const MED_CLASSES = ['triptan','simple analgesic','combination analgesic','ergot','opioid','gepant','ditan','anti-nausea','preventive','other'];
+// VERIFY: medication-overuse and frequency thresholds (ICHD-3 based). Not used until stage 3.
+const RULES = {
+  medOveruseDays: { 'simple analgesic': 15, 'triptan': 10, 'ergot': 10, 'opioid': 10, 'combination analgesic': 10, anyAcuteCombined: 10 },
+  medOveruseUncountedClasses: ['gepant','ditan','anti-nausea'],
+  highFrequencyHeadacheDays: 15, sustainedMonths: 3, relief2hPromptMinutes: 120,
+  minUsesForMedStats: 3, minExposureDaysForTriggerStats: 5, openAttackPromptHours: 72
+};
+const SCHEMA_VERSION = 1;
+const K = { attacks:'mt.v1.attacks', meds:'mt.v1.meds', settings:'mt.v1.settings', tombs:'mt.v1.tombs', meta:'mt.v1.meta' };
+
+/* ================= helpers ================= */
+const $ = id => document.getElementById(id);
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+let lastId = 0;
+function newId(){ let t = Date.now(); if (t <= lastId) t = lastId + 1; lastId = t; return t; }
+const pad = n => String(n).padStart(2,'0');
+function dayKey(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function toInput(ts){ const d = new Date(ts); return dayKey(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes()); }
+function fromInput(s){ if (!s) return null; const t = new Date(s).getTime(); return isNaN(t) ? null : t; }
+function fmtWhen(ts){ return new Date(ts).toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }
+function fmtTime(ts){ return new Date(ts).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}); }
+function fmtDur(ms){ const m = Math.max(0, Math.round(ms/60000)); if (m < 60) return m+' min'; const h = Math.floor(m/60), r = m % 60; return h+' h'+(r ? ' '+r+' min' : ''); }
+function band(p){ return p == null ? null : p === 0 ? 0 : p <= 3 ? 1 : p <= 6 ? 2 : 3; }
+const BAND_NAME = ['none','mild','moderate','severe'];
+function painPill(p){ if (p == null) return '<span class="pill b0">pain not set</span>'; const b = band(p); return '<span class="pill b'+b+'">'+p+'/10 '+BAND_NAME[b]+'</span>'; }
+
+// Storage wrappers (swap for native preferences later)
+function storageGet(k, def){ try { const v = localStorage.getItem(k); return v == null ? def : JSON.parse(v); } catch(e){ return def; } }
+function storageSet(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } }
+// Connectivity wrapper (swap for a native network plugin later)
+function onConnectivityChange(cb){ addEventListener('online', () => cb(true)); addEventListener('offline', () => cb(false)); }
+
+/* ================= state ================= */
+let S = { attacks:[], meds:[], settings:null, tombs:[] };
+let tab = 'today', viewMonth = null, draft = null, draftMed = null, modalKind = null;
+let badgeState = 'local', storageWarn = false, setupReady = false, detOpen = false;
+let setupName = '';
+
+function migrate(){
+  const meta = storageGet(K.meta, { schemaVersion: 0 });
+  // v0 -> v1: nothing to convert yet; future schema changes go here.
+  if (meta.schemaVersion !== SCHEMA_VERSION) storageSet(K.meta, { schemaVersion: SCHEMA_VERSION });
+}
+function loadLocal(){
+  S.attacks = storageGet(K.attacks, []); S.meds = storageGet(K.meds, []);
+  S.settings = storageGet(K.settings, null); S.tombs = storageGet(K.tombs, []);
+}
+function persist(){
+  return [storageSet(K.attacks,S.attacks), storageSet(K.meds,S.meds), storageSet(K.settings,S.settings), storageSet(K.tombs,S.tombs)].every(Boolean);
+}
+function commit(quiet){
+  const ok = persist();
+  storageWarn = !ok;
+  if (!quiet) render();
+  scheduleSync();
+}
+function touch(r){ r.updatedAt = Date.now(); r._dirty = true; return r; }
+function upsert(coll, r, quiet){ touch(r); const i = S[coll].findIndex(x => x.id === r.id); if (i < 0) S[coll].push(r); else S[coll][i] = r; commit(quiet); }
+function saveAttack(a, quiet){ const old = S.attacks.find(x => x.id === a.id); if (old && monthOf(old.startTs) !== monthOf(a.startTs)) S.tombs.push({ coll:'attacks', id:a.id, month:monthOf(old.startTs) }); upsert('attacks', a, quiet); }
+const saveMed = m => upsert('meds', m);
+function deleteAttack(id){ const a = S.attacks.find(x => x.id === id); if (!a) return; S.attacks = S.attacks.filter(x => x.id !== id); S.tombs.push({ coll:'attacks', id, month:monthOf(a.startTs) }); commit(); }
+function saveSettings(quiet){ touch(S.settings); commit(quiet); }
+
+function newAttack(){
+  return { id:newId(), startTs:Date.now(), endTs:null, tzOffset:-new Date().getTimezoneOffset(), ongoing:true,
+    peakPain:null, locations:[], aura:{present:null, types:[]}, symptoms:[], disability:null,
+    suspectedTriggers:[], meds:[], notes:null };
+}
+const ongoing = () => S.attacks.find(a => a.ongoing);
+const acuteMeds = () => S.meds.filter(m => m.active && m.use === 'acute');
+function medName(id){ const m = S.meds.find(x => x.id === id); return m ? m.name : 'Unknown medication'; }
+const locs = () => (S.settings && S.settings.locations) || CONFIG.locations;
+const trigs = () => ((S.settings && S.settings.triggers) || CONFIG.triggers).filter(t => t !== 'menstruation');
+
+/* Headache days: every local calendar day an attack touches (DST-safe date stepping). */
+function attackDays(a){
+  const end = a.endTs ?? Date.now();
+  const e = new Date(Math.max(a.startTs, end - 1));
+  const d = new Date(a.startTs); d.setHours(0,0,0,0);
+  const out = []; let guard = 0;
+  while (d <= e && guard++ < 400){ out.push(dayKey(d)); d.setDate(d.getDate()+1); }
+  return out;
+}
+function dayMap(){
+  const m = new Map();
+  for (const a of S.attacks) for (const k of attackDays(a)){
+    const p = a.peakPain;
+    if (!m.has(k)) m.set(k, p ?? null);
+    else { const cur = m.get(k); if (p != null && (cur == null || p > cur)) m.set(k, p); }
+  }
+  return m;
+}
+
+/* ================= GitHub sync: private data repository ================= */
+// Layout in the data repo: settings.json, meds.json, attacks/YYYY-MM.json (one file per month, by local start date).
+// Each push reads the current file, applies only this phone's changes, and writes it back with GitHub's sha check,
+// so a phone with partial history can never overwrite other data.
+const GH_KEY = 'mt.v1.github', SHA_KEY = 'mt.v1.shas', LAST_KEY = 'mt.v1.lastSync';
+let gh = storageGet(GH_KEY, null);          // { owner, repo, token } or { skip:true }
+let shas = storageGet(SHA_KEY, {});         // path -> last sha seen
+let lastSync = storageGet(LAST_KEY, null);
+let syncTimer = null, syncing = false, again = false, ghError = null, showConnect = false;
+const online = () => !!(gh && gh.token && !gh.skip);
+const monthOf = ts => dayKey(new Date(ts)).slice(0, 7);
+const attackPath = m => 'attacks/' + m + '.json';
+function clean(r){ const o = {}; for (const k in r) if (k[0] !== '_') o[k] = r[k]; return o; }
+const copy = x => JSON.parse(JSON.stringify(x));
+class HttpErr extends Error { constructor(status){ super('HTTP ' + status); this.status = status; } }
+function b64enc(str){ const b = new TextEncoder().encode(str); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); }
+function b64dec(str){ const s = atob(str.replace(/\s/g, '')); const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return new TextDecoder().decode(b); }
+
+async function api(method, path, body, ms){
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms || (method === 'GET' ? 5000 : 8000));
+  try {
+    const headers = { 'Authorization':'Bearer ' + gh.token, 'Accept':'application/vnd.github+json', 'X-GitHub-Api-Version':'2022-11-28' };
+    if (body) headers['Content-Type'] = 'application/json';
+    return await fetch('https://api.github.com/repos/' + encodeURIComponent(gh.owner) + '/' + encodeURIComponent(gh.repo) + (path ? '/contents/' + path : ''),
+      { method, headers, cache:'no-store', signal:ctl.signal, body: body ? JSON.stringify(body) : undefined });
+  } finally { clearTimeout(t); }
+}
+async function readFile(path){
+  const r = await api('GET', path);
+  if (r.status === 404) return { sha:null, data:null };
+  if (!r.ok) throw new HttpErr(r.status);
+  const j = await r.json();
+  return { sha:j.sha, data:JSON.parse(b64dec(j.content || '') || 'null') };
+}
+async function writeFile(path, data, sha, message){
+  const body = { message, content: b64enc(JSON.stringify(data, null, 1)) };
+  if (sha) body.sha = sha;
+  const r = await api('PUT', path, body);
+  if (!r.ok) throw new HttpErr(r.status);
+  const j = await r.json(); shas[path] = j.content.sha;
+}
+// Apply this phone's changes onto the server copy of one list file. Bounded retry on conflicts.
+async function pushList(path, recs, tombIds){
+  for (let attempt = 0; attempt < 3; attempt++){
+    const cur = await readFile(path);
+    const map = new Map((Array.isArray(cur.data) ? cur.data : []).map(r => [r.id, r]));
+    for (const r of recs){ const ex = map.get(r.id); if (!ex || (ex.updatedAt || 0) <= (r.updatedAt || 0)) map.set(r.id, clean(r)); }
+    for (const id of tombIds) map.delete(id);
+    const out = [...map.values()].sort((a, b) => (a.startTs || a.id) - (b.startTs || b.id));
+    try { await writeFile(path, out, cur.sha, 'Update ' + path); return out; }
+    catch(e){ if ((e.status === 409 || e.status === 422) && attempt < 2) continue; throw e; }
+  }
+}
+// Merge a server list into local state. Local edits still waiting to sync always win.
+function mergeList(coll, arr, inScope){
+  const remote = new Map((arr || []).map(r => [r.id, r]));
+  const tombIds = new Set(S.tombs.filter(t => t.coll === coll).map(t => t.id));
+  const allIds = new Set(S[coll].map(r => r.id));
+  let changed = false; const out = [];
+  for (const r of S[coll]){
+    if (!inScope(r)){ out.push(r); continue; }
+    const rr = remote.get(r.id); remote.delete(r.id);
+    if (r._dirty) out.push(r);
+    else if (rr){ if ((rr.updatedAt || 0) > (r.updatedAt || 0)){ out.push(copy(rr)); changed = true; } else out.push(r); }
+    else changed = true;                      // deleted on another device
+  }
+  for (const [id, rr] of remote) if (!tombIds.has(id) && !allIds.has(id)){ out.push(copy(rr)); changed = true; }
+  S[coll] = out; return changed;
+}
+const mergeMonth = (arr, path) => { const m = path.slice(8, 15); return mergeList('attacks', arr, r => monthOf(r.startTs) === m); };
+
+async function pull(){
+  let changed = false;
+  const r = await api('GET', 'attacks');
+  let files = [];
+  if (r.status !== 404){ if (!r.ok) throw new HttpErr(r.status); files = (await r.json()).filter(f => f.type === 'file' && /^\d{4}-\d{2}\.json$/.test(f.name)); }
+  const seen = new Set(files.map(f => f.path));
+  for (const f of files){
+    if (shas[f.path] === f.sha) continue;
+    const cur = await readFile(f.path); shas[f.path] = cur.sha;
+    if (mergeMonth(cur.data, f.path)) changed = true;
+  }
+  for (const p of Object.keys(shas)) if (p.startsWith('attacks/') && !seen.has(p)){ delete shas[p]; if (mergeMonth([], p)) changed = true; }
+  const meds = await readFile('meds.json');
+  if (meds.sha && meds.sha !== shas['meds.json']){ shas['meds.json'] = meds.sha; if (mergeList('meds', meds.data, () => true)) changed = true; }
+  const st = await readFile('settings.json');
+  if (st.data && st.sha !== shas['settings.json']){
+    shas['settings.json'] = st.sha;
+    if (!S.settings || (!S.settings._dirty && (st.data.updatedAt || 0) > (S.settings.updatedAt || 0))){ S.settings = st.data; changed = true; }
+  }
+  return changed;
+}
+
+function pendingCount(){ return S.attacks.filter(r => r._dirty).length + S.meds.filter(r => r._dirty).length + (S.settings && S.settings._dirty ? 1 : 0) + S.tombs.length; }
+function setBadge(s){
+  badgeState = s; const n = pendingCount();
+  const t = { local:'On this phone only', syncing:'Syncing…', ok:'Synced', err: n ? n + ' waiting to sync' : 'Sync problem' }[s];
+  const b = $('badge'); b.textContent = t; b.className = 'badge ' + s;
+}
+function scheduleSync(){ if (!online()) return; clearTimeout(syncTimer); syncTimer = setTimeout(sync, 1500); }
+const isTyping = () => { const a = document.activeElement; return a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); };
+
+async function sync(){
+  if (!online()) { setBadge('local'); return; }
+  if (syncing){ again = true; return; }
+  syncing = true; setBadge('syncing');
+  let changed = false;
+  try {
+    // 1. push attacks, one month file at a time
+    const months = new Map(), slot = p => { if (!months.has(p)) months.set(p, { recs:[], tombs:[] }); return months.get(p); };
+    for (const a of S.attacks) if (a._dirty) slot(attackPath(monthOf(a.startTs))).recs.push(a);
+    for (const t of S.tombs) if (t.coll === 'attacks') slot(attackPath(t.month)).tombs.push(t.id);
+    for (const [p, ch] of [...months].sort()){
+      const stamps = ch.recs.map(r => [r, r.updatedAt]);
+      const out = await pushList(p, ch.recs, ch.tombs);
+      for (const [r, u] of stamps) if (r.updatedAt === u) r._dirty = false;
+      S.tombs = S.tombs.filter(t => !(t.coll === 'attacks' && attackPath(t.month) === p && ch.tombs.includes(t.id)));
+      if (mergeMonth(out, p)) changed = true;
+      persist();
+    }
+    // 2. medications
+    const dm = S.meds.filter(m => m._dirty);
+    if (dm.length){
+      const stamps = dm.map(r => [r, r.updatedAt]);
+      const out = await pushList('meds.json', dm, []);
+      for (const [r, u] of stamps) if (r.updatedAt === u) r._dirty = false;
+      if (mergeList('meds', out, () => true)) changed = true;
+      persist();
+    }
+    // 3. settings (newest edit wins)
+    if (S.settings && S.settings._dirty){
+      const u = S.settings.updatedAt;
+      for (let i = 0; i < 3; i++){
+        const cur = await readFile('settings.json');
+        if (cur.data && (cur.data.updatedAt || 0) > u){ S.settings = cur.data; shas['settings.json'] = cur.sha; changed = true; break; }
+        try { await writeFile('settings.json', clean(S.settings), cur.sha, 'Update settings'); break; }
+        catch(e){ if (!(e.status === 409 || e.status === 422) || i === 2) throw e; }
+      }
+      if (S.settings.updatedAt === u) S.settings._dirty = false;
+      persist();
+    }
+    // 4. pull changes made on other devices
+    if (await pull()) changed = true;
+    lastSync = Date.now(); storageSet(LAST_KEY, lastSync); ghError = null;
+    persist(); setBadge('ok');
+  } catch(e){
+    ghError = e.status === 401 ? 'token' : e.status === 403 ? 'forbidden' : e.status === 404 ? 'repo' : 'offline';
+    setBadge('err'); changed = true;
+  } finally {
+    syncing = false; storageSet(SHA_KEY, shas);
+    if (changed && !modalKind && !isTyping()) render();
+    if (again){ again = false; scheduleSync(); }
+  }
+}
+
+function markAllDirty(){ for (const r of S.attacks) r._dirty = true; for (const r of S.meds) r._dirty = true; if (S.settings) S.settings._dirty = true; persist(); }
+async function ghConnect(){
+  const o = $('gho').value.trim(), r = $('ghr').value.trim(), t = $('ght').value.trim() || (gh && gh.owner === o && gh.repo === r && gh.token) || '';
+  const err = m => { const e = $('cerr'); e.textContent = m; e.hidden = false; };
+  if (!o || !r || !t) return err('Please fill in all three fields.');
+  const btn = $('ghbtn'); btn.disabled = true; btn.textContent = 'Checking…';
+  const prev = gh; gh = { owner:o, repo:r, token:t };
+  try {
+    const res = await api('GET', '', null, 10000);
+    if (res.status === 401) throw new Error('GitHub did not accept this token. Check that you copied all of it.');
+    if (res.status === 404) throw new Error("Can't find " + o + '/' + r + '. Check both names, and that the token was given access to this repository.');
+    if (!res.ok) throw new Error('GitHub answered with an error (' + res.status + '). Try again in a minute.');
+    const j = await res.json();
+    if (!j.private) throw new Error('This repository is public, so anyone could read the diary. Make it private on GitHub, then connect again.');
+    const changedRepo = !prev || !prev.token || prev.owner !== o || prev.repo !== r;
+    if (changedRepo){ shas = {}; storageSet(SHA_KEY, shas); markAllDirty(); }
+    storageSet(GH_KEY, gh); showConnect = false; setupReady = false; render();
+    await sync();
+    if (ghError === 'forbidden' || ghError === 'token'){ showConnect = true; render(); return err('Connected, but the token cannot save files. Give it "Contents: Read and write" permission.'); }
+  } catch(e){
+    gh = prev; btn.disabled = false; btn.textContent = 'Connect';
+    return err(e.name === 'AbortError' || e instanceof TypeError ? 'No answer from GitHub. Check the signal and try again.' : e.message);
+  }
+  setupReady = true; render();
+}
+function renderConnect(){
+  const has = gh && gh.token;
+  $('connect').innerHTML = '<div class="card"><h2>Connect your private diary storage</h2>' +
+    '<p>The diary saves to a private GitHub repository, so nothing is lost if this phone is lost or reset. You only do this once on each phone.</p>' +
+    '<label for="gho">GitHub username</label><input id="gho" autocomplete="off" autocapitalize="none" spellcheck="false" value="'+esc(gh && gh.owner || '')+'">' +
+    '<label for="ghr">Private data repository name</label><input id="ghr" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. headache-diary-data" value="'+esc(gh && gh.repo || '')+'">' +
+    '<label for="ght">Access token</label><input id="ght" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="'+(has ? 'Leave blank to keep the current token' : 'github_pat_…')+'">' +
+    '<p class="muted">Use a fine-grained token that can only read and write this one repository. It is kept on this phone only.</p>' +
+    '<p class="banner" id="cerr" hidden></p>' +
+    '<div class="row" style="margin-top:12px"><button class="primary" style="flex:1" id="ghbtn" data-act="ghconnect">Connect</button>' + (gh ? '<button data-act="ghcancel">Cancel</button>' : '') + '</div>' +
+    (gh ? '' : '<p class="muted" style="text-align:center"><button class="link" data-act="ghskip">Skip for now and keep entries on this phone only</button></p>') + '</div>';
+}
+function storageCard(){
+  if (!online()) return '<div class="card"><h2>Where the diary is saved</h2><p class="muted">On this phone only. Clearing browser data, or losing the phone, would erase it.</p><button data-act="ghchange">Connect a private GitHub repository</button></div>';
+  return '<div class="card"><h2>Where the diary is saved</h2><p class="muted">On this phone, and in the private GitHub repository <strong>'+esc(gh.owner + '/' + gh.repo)+'</strong>, which also keeps the history of every change. ' +
+    (lastSync ? 'Last synced ' + esc(fmtWhen(lastSync)) + '.' : 'Not synced yet.') + (pendingCount() ? ' ' + pendingCount() + ' change(s) waiting to sync.' : '') + '</p>' +
+    '<div class="row"><button data-act="syncnow">Sync now</button><button data-act="ghchange">Change connection</button><button class="link danger" data-act="ghforget">Disconnect this phone</button></div></div>';
+}
+function errorBanner(){
+  if (ghError === 'token') return '<div class="banner">GitHub no longer accepts the access token. Entries are safe on this phone; update the token in Settings.</div>';
+  if (ghError === 'repo') return '<div class="banner">The data repository can’t be found. Entries are safe on this phone; check the connection in Settings.</div>';
+  if (ghError === 'forbidden') return '<div class="banner">The access token isn’t allowed to save. Give it "Contents: Read and write" in Settings.</div>';
+  return '';
+}
+
+/* ================= modal (replaces alert/confirm/prompt) ================= */
+function showModal(html){ modalKind = modalKind || 'custom'; $('mbody').innerHTML = html; $('modal').hidden = false; const f = $('mbody').querySelector('input,button'); if (f && modalKind !== 'attack') f.focus(); }
+function hideModal(){ if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); $('modal').hidden = true; modalKind = null; draft = null; draftMed = null; }
+function closeModal(){ hideModal(); render(); }
+function modalError(msg){ const e = $('merr'); if (e){ e.textContent = msg; e.hidden = false; } }
+function confirmModal(title, text, okLabel, act, id){
+  modalKind = 'confirm';
+  showModal('<h2 id="mtitle">'+esc(title)+'</h2><p>'+esc(text)+'</p><div class="row"><button class="primary" style="flex:1" data-act="'+act+'" data-id="'+esc(id)+'">'+esc(okLabel)+'</button><button data-act="mclose">Cancel</button></div>');
+}
+
+/* ================= rendering ================= */
+function render(){
+  $('connect').hidden = !showConnect;
+  if (showConnect){ ['waiting','setup','today','settings','tabs'].forEach(i => $(i).hidden = true); renderConnect(); return; }
+  const needSetup = !S.settings;
+  $('waiting').hidden = !(needSetup && !setupReady);
+  $('setup').hidden = !(needSetup && setupReady);
+  $('tabs').hidden = needSetup;
+  $('today').hidden = needSetup || tab !== 'today';
+  $('settings').hidden = needSetup || tab !== 'settings';
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
+  $('who').textContent = S.settings && S.settings.patientName ? S.settings.patientName + "'s migraine log" : 'Migraine and headache log';
+  if (needSetup){ if (setupReady) renderSetup(); return; }
+  if (tab === 'today') renderToday(); else renderSettings();
+}
+
+function chipSet(scope, field, opts, sel, multi){
+  return '<div class="chips">' + opts.map(o => {
+    const on = multi ? sel.includes(o) : sel === o;
+    return '<button class="chip" data-act="'+(multi?'toggle':'pick')+'" data-scope="'+scope+'" data-f="'+field+'" data-v="'+esc(o)+'" aria-pressed="'+on+'">'+esc(o)+'</button>';
+  }).join('') + '</div>';
+}
+
+function attackFields(t, scope){
+  let h = '<h3>Worst pain so far, 0 to 10</h3><div class="pain">' + [0,1,2,3,4,5,6,7,8,9,10].map(n => {
+    const on = t.peakPain === n;
+    return '<button data-act="pain" data-scope="'+scope+'" data-v="'+n+'" aria-pressed="'+on+'" aria-label="Pain '+n+'" class="'+(on && n ? 'b'+band(n) : '')+'">'+n+'</button>';
+  }).join('') + '</div>';
+  h += '<h3>Medication taken</h3>';
+  const am = acuteMeds();
+  h += am.length
+    ? '<div class="chips">' + am.map(m => '<button class="chip" data-act="addmed" data-scope="'+scope+'" data-mid="'+m.id+'">+ '+esc(m.name)+'</button>').join('') + '</div>'
+    : '<p class="muted">No medications yet. Add them in Settings.</p>';
+  h += t.meds.map((x, i) =>
+    '<div class="medrow"><div><label for="mt-'+scope+i+'">'+esc(medName(x.medId))+', time taken</label>' +
+    '<input type="datetime-local" id="mt-'+scope+i+'" data-scope="'+scope+'" data-f="medTime" data-i="'+i+'" value="'+toInput(x.takenTs)+'"></div>' +
+    '<div><label for="md-'+scope+i+'">Dose</label><input id="md-'+scope+i+'" data-scope="'+scope+'" data-f="medDose" data-i="'+i+'" value="'+esc(x.dose || '')+'"></div>' +
+    '<button data-act="rmmed" data-scope="'+scope+'" data-i="'+i+'" aria-label="Remove '+esc(medName(x.medId))+'">✕</button></div>'
+  ).join('');
+  const open = scope === 'modal' || detOpen;
+  h += '<details id="det-'+scope+'"'+(open ? ' open' : '')+'><summary>More details (optional)</summary>' +
+    '<h3>Where it hurts</h3>' + chipSet(scope,'locations',locs(),t.locations,true) +
+    '<h3>Aura</h3>' + chipSet(scope,'auraPresent',['yes','no'], t.aura.present === true ? 'yes' : t.aura.present === false ? 'no' : null, false) +
+    (t.aura.present ? '<div style="margin-top:6px">' + chipSet(scope,'auraTypes',AURA_TYPES,t.aura.types,true) + '</div>' : '') +
+    '<h3>Symptoms</h3>' + chipSet(scope,'symptoms',SYMPTOMS,t.symptoms,true) +
+    '<h3>Effect on the day</h3>' + chipSet(scope,'disability',DISABILITY,t.disability,false) +
+    '<h3>Possible triggers</h3>' + chipSet(scope,'suspectedTriggers',trigs(),t.suspectedTriggers,true) +
+    '<label for="notes-'+scope+'">Notes</label><textarea id="notes-'+scope+'" rows="3" data-scope="'+scope+'" data-f="notes">'+esc(t.notes || '')+'</textarea></details>';
+  return h;
+}
+
+function attackCard(a){
+  return '<div class="card live"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Attack in progress</h2><span class="muted">since '+esc(fmtWhen(a.startTs))+'</span></div>' +
+    '<p class="big" id="elapsed">'+esc(fmtDur(Date.now() - a.startTs))+'</p><p class="muted" style="margin:0">Everything below is optional and saves as you tap.</p>' +
+    attackFields(a, 'live') +
+    '<div class="row" style="margin-top:18px"><button class="primary" style="flex:1;min-height:52px" data-act="end">Attack ended</button></div>' +
+    '<p class="muted" style="margin-bottom:0"><button class="link danger" data-act="del" data-id="'+a.id+'">Started by mistake? Remove it</button></p></div>';
+}
+
+function monthCard(){
+  const now = new Date();
+  if (!viewMonth) viewMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const y = viewMonth.getFullYear(), m = viewMonth.getMonth();
+  const map = dayMap(), days = new Date(y, m+1, 0).getDate(), first = new Date(y, m, 1).getDay();
+  const tk = dayKey(now), isCurrent = y === now.getFullYear() && m === now.getMonth();
+  let count = 0, cells = ['S','M','T','W','T','F','S'].map(w => '<div class="wd" aria-hidden="true">'+w+'</div>').join('');
+  for (let i = 0; i < first; i++) cells += '<div class="pad"></div>';
+  for (let d = 1; d <= days; d++){
+    const k = dayKey(new Date(y, m, d)), has = map.has(k), p = map.get(k);
+    if (has) count++;
+    const cls = [has ? (p ? 'b'+band(p) : 'hd0') : '', k === tk ? 'today' : '', k > tk ? 'fut' : ''].join(' ');
+    const lab = new Date(y, m, d).toLocaleDateString('en-US',{month:'short',day:'numeric'}) + (has ? ', headache' + (p != null ? ', worst '+p+' of 10' : '') : '');
+    cells += '<div class="'+cls+'" aria-label="'+esc(lab)+'">'+d+'</div>';
+  }
+  const title = viewMonth.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+  return '<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">'+esc(title)+'</h2>' +
+    '<div class="row" style="gap:4px"><button data-act="month" data-v="-1" aria-label="Previous month">‹</button><button data-act="month" data-v="1" aria-label="Next month"'+(isCurrent ? ' disabled' : '')+'>›</button></div></div>' +
+    '<p style="margin:8px 0 0"><span class="count">'+count+'</span> <span class="muted">headache day'+(count === 1 ? '' : 's')+(isCurrent ? ' so far this month' : '')+'</span></p>' +
+    '<div class="cal">'+cells+'</div>' +
+    '<div class="legend"><span style="--c:var(--p1)">mild 1–3</span><span style="--c:var(--p2)">moderate 4–6</span><span style="--c:var(--p3)">severe 7–10</span><span style="--c:transparent;">⬚ pain not set</span></div></div>';
+}
+
+function recentCard(){
+  const list = S.attacks.filter(a => !a.ongoing).sort((a, b) => b.startTs - a.startTs).slice(0, 15);
+  let h = '<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Recent attacks</h2><button data-act="past">Log a past attack</button></div>';
+  if (!list.length) h += '<p class="muted">Nothing logged yet. When a migraine starts, tap the red button.</p>';
+  h += list.map(a => {
+    const dn = attackDays(a).length;
+    const bits = [fmtDur(a.endTs - a.startTs)]; if (dn > 1) bits.push('spans '+dn+' days'); if (a.aura.present) bits.push('aura');
+    return '<div class="item"><div class="row" style="justify-content:space-between"><strong>'+esc(fmtWhen(a.startTs))+'</strong>'+painPill(a.peakPain)+'</div>' +
+      '<p class="muted" style="margin:4px 0">'+esc(bits.join(' · '))+'</p>' +
+      (a.meds.length ? '<p style="margin:4px 0;font-size:14px">'+a.meds.map(x => esc(medName(x.medId))+' at '+esc(fmtTime(x.takenTs))).join(', ')+'</p>' : '') +
+      '<div class="row"><button data-act="edit" data-id="'+a.id+'">Details</button><button class="link danger" data-act="del" data-id="'+a.id+'">Delete</button></div></div>';
+  }).join('');
+  return h + '</div>';
+}
+
+function renderToday(){
+  const a = ongoing(); let h = '';
+  h += errorBanner();
+  if (storageWarn) h += '<div class="banner">This browser would not save your last change. Keep the page open and try again.</div>';
+  h += a ? attackCard(a) : '<div class="card" style="padding:12px"><button class="start" data-act="start">Migraine started<small>One tap. Add the details later.</small></button></div>';
+  $('today').innerHTML = h + monthCard() + recentCard();
+}
+
+function medListHtml(){
+  if (!S.meds.length) return '<p class="muted">No medications added yet.</p>';
+  const sorted = S.meds.slice().sort((a, b) => (b.active - a.active) || a.name.localeCompare(b.name));
+  return sorted.map(m => '<div class="medli"><div><strong>'+esc(m.name)+'</strong>'+(m.active ? '' : ' <span class="muted">(not using)</span>') +
+    '<div class="muted">'+esc([m.defaultDose, m.use === 'acute' ? 'for attacks' : 'preventive', m.class].filter(Boolean).join(' · '))+'</div></div>' +
+    '<div class="row" style="flex:none;gap:4px"><button data-act="mededit" data-id="'+m.id+'">Edit</button></div></div>').join('');
+}
+
+function renderSetup(){
+  $('setup').innerHTML = '<div class="card"><h2>Welcome</h2><p>This diary lets you log a migraine in one tap and builds a clear summary to show your doctor. Setup takes a minute, and you can change everything later in Settings.</p>' +
+    '<label for="sun">Your first name</label><input id="sun" value="'+esc(setupName)+'" autocomplete="given-name">' +
+    '<h3>Your medications</h3><p class="muted" style="margin-top:0">Add what you take for an attack, and any daily preventive. You can skip this for now.</p>' + medListHtml() +
+    '<button data-act="medadd" style="margin-top:8px">+ Add a medication</button>' +
+    '<div class="row" style="margin-top:20px"><button class="primary" style="flex:1" data-act="setupdone" id="sud"'+(setupName.trim() ? '' : ' disabled')+'>Start the diary</button></div></div>';
+}
+
+function renderSettings(){
+  const s = S.settings;
+  let h = '<div class="card"><h2>Profile</h2><p class="muted" style="margin:0">Shown on the doctor report.</p>' +
+    '<label for="sn">Name</label><input id="sn" data-set="patientName" value="'+esc(s.patientName)+'">' +
+    '<label for="sd">Date of birth (optional)</label><input type="date" id="sd" data-set="dateOfBirth" value="'+esc(s.dateOfBirth || '')+'">' +
+    '<label for="sdr">Doctor (optional)</label><input id="sdr" data-set="doctorName" placeholder="e.g. Dr. Patel, Neurology" value="'+esc(s.doctorName || '')+'"></div>';
+  h += '<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Medications</h2><button data-act="medadd">+ Add</button></div>' + medListHtml() + '</div>';
+  h += errorBanner() + storageCard() + '<p class="muted">Version '+esc(APP_VERSION)+' · stage 1. Coming next: daily check-ins, the full log, insights and the doctor report.</p>';
+  $('settings').innerHTML = h;
+}
+
+/* ================= attack and medication dialogs ================= */
+function openAttackModal(a){ draft = copy(a); modalKind = 'attack'; renderAttackModal(true); }
+function renderAttackModal(first){
+  const t = draft, isNew = !S.attacks.some(x => x.id === t.id);
+  const box = document.querySelector('.box'), keep = box.scrollTop;
+  showModal('<h2 id="mtitle">'+(isNew ? 'Log a past attack' : 'Attack details')+'</h2>' +
+    (t.ongoing ? '' : '<div class="row" style="gap:8px;align-items:flex-start"><div style="flex:1 1 200px"><label for="ms">Started</label><input type="datetime-local" id="ms" data-scope="modal" data-f="startTs" value="'+(t.startTs ? toInput(t.startTs) : '')+'"></div>' +
+      '<div style="flex:1 1 200px"><label for="me">Ended</label><input type="datetime-local" id="me" data-scope="modal" data-f="endTs" value="'+(t.endTs ? toInput(t.endTs) : '')+'"></div></div>') +
+    '<p class="banner" id="merr" hidden style="margin-top:12px"></p>' + attackFields(t, 'modal') +
+    '<div class="row" style="margin-top:18px"><button class="primary" style="flex:1" data-act="msave">Save</button><button data-act="mclose">Cancel</button></div>');
+  box.scrollTop = first ? 0 : keep;
+}
+function endModal(){
+  modalKind = 'end';
+  showModal('<h2 id="mtitle">Attack ended</h2><label for="endIn">When did it end?</label><input type="datetime-local" id="endIn" value="'+toInput(Date.now())+'">' +
+    '<p class="banner" id="merr" hidden style="margin-top:12px"></p><div class="row" style="margin-top:16px"><button class="primary" style="flex:1" data-act="endok">Save</button><button data-act="mclose">Cancel</button></div>');
+}
+function openMedModal(id){
+  const m = id ? S.meds.find(x => x.id === id) : { id:null, name:'', defaultDose:'', use:'acute', class:'triptan', active:true, preventiveStart:null, preventiveStop:null };
+  draftMed = copy(m); modalKind = 'med';
+  showModal('<h2 id="mtitle">'+(id ? 'Edit medication' : 'Add a medication')+'</h2>' +
+    '<label for="mn">Name</label><input id="mn" value="'+esc(m.name)+'" placeholder="e.g. Sumatriptan" autocomplete="off">' +
+    '<label for="mdz">Usual dose</label><input id="mdz" value="'+esc(m.defaultDose || '')+'" placeholder="e.g. 50 mg">' +
+    '<label for="mu">Used for</label><select id="mu"><option value="acute">Treating an attack</option><option value="preventive">Every day, to prevent attacks</option></select>' +
+    '<label for="mc">Type of medication</label><select id="mc">'+MED_CLASSES.map(c => '<option value="'+c+'">'+c+'</option>').join('')+'</select>' +
+    '<p class="muted">Pick the type yourself, or ask your pharmacist. The diary uses it to count medication days for the doctor report.</p>' +
+    '<div id="prevDates"'+(m.use === 'preventive' ? '' : ' hidden')+'><div class="row" style="align-items:flex-start"><div style="flex:1 1 160px"><label for="mps">Started taking</label><input type="date" id="mps" value="'+esc(m.preventiveStart || '')+'"></div>' +
+      '<div style="flex:1 1 160px"><label for="mpe">Stopped (blank if still taking)</label><input type="date" id="mpe" value="'+esc(m.preventiveStop || '')+'"></div></div></div>' +
+    (id ? '<label class="check"><input type="checkbox" id="mact"'+(m.active ? ' checked' : '')+'> Currently using</label>' : '') +
+    '<p class="banner" id="merr" hidden style="margin-top:12px"></p><div class="row" style="margin-top:16px"><button class="primary" style="flex:1" data-act="medsave">Save</button><button data-act="mclose">Cancel</button></div>');
+  $('mu').value = m.use; $('mc').value = m.class;
+}
+
+/* ================= events ================= */
+function tgt(scope){ return scope === 'modal' ? draft : ongoing(); }
+function apply(scope, fn){
+  const t = tgt(scope); if (!t) return;
+  fn(t);
+  if (scope === 'modal') renderAttackModal(false); else saveAttack(t);
+}
+function setField(t, d, val){
+  if (d.f === 'notes') t.notes = val.trim() ? val : null;
+  else if (d.f === 'medDose') t.meds[+d.i].dose = val.trim() || null;
+  else if (d.f === 'medTime'){ const v = fromInput(val); if (v) t.meds[+d.i].takenTs = v; }
+  else if (d.f === 'startTs' || d.f === 'endTs') t[d.f] = fromInput(val);
+}
+
+document.addEventListener('click', e => {
+  if (e.target.id === 'modal'){ closeModal(); return; }
+  const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+  const d = b.dataset, sc = d.scope;
+  switch (d.act){
+    case 'tab': tab = d.tab; render(); scrollTo(0, 0); break;
+    case 'start': if (!ongoing()){ detOpen = false; saveAttack(newAttack()); } break;
+    case 'past': { const n = newAttack(); n.ongoing = false; const t = Date.now() - Date.now() % 60000; n.startTs = t - 3*3600e3; n.endTs = t; openAttackModal(n); break; }
+    case 'pain': apply(sc, t => { const v = +d.v; t.peakPain = t.peakPain === v ? null : v; }); break;
+    case 'toggle': apply(sc, t => { const arr = d.f === 'auraTypes' ? t.aura.types : t[d.f]; const i = arr.indexOf(d.v); if (i < 0) arr.push(d.v); else arr.splice(i, 1); }); break;
+    case 'pick': apply(sc, t => {
+      if (d.f === 'auraPresent'){ const v = d.v === 'yes'; t.aura.present = t.aura.present === v ? null : v; if (!t.aura.present) t.aura.types = []; }
+      else t[d.f] = t[d.f] === d.v ? null : d.v;
+    }); break;
+    case 'addmed': apply(sc, t => { const m = S.meds.find(x => x.id === +d.mid); if (m) t.meds.push({ medId:m.id, takenTs: sc === 'modal' ? (t.startTs || Date.now()) : Date.now(), dose:m.defaultDose || null, relief2h:null }); }); break;
+    case 'rmmed': apply(sc, t => { t.meds.splice(+d.i, 1); }); break;
+    case 'end': endModal(); break;
+    case 'endok': {
+      const a = ongoing(), t = fromInput($('endIn').value);
+      if (!a){ closeModal(); break; }
+      if (!t) return modalError('Please enter when it ended.');
+      if (t < a.startTs - 60000) return modalError("The end can't be before the start ("+fmtWhen(a.startTs)+").");
+      if (t > Date.now() + 60000) return modalError("The end can't be in the future.");
+      a.endTs = Math.max(t, a.startTs); a.ongoing = false; hideModal(); saveAttack(a); break;
+    }
+    case 'del': confirmModal('Remove this attack?', 'It will be deleted from the diary.', 'Remove', 'delok', d.id); break;
+    case 'delok': deleteAttack(+d.id); closeModal(); break;
+    case 'edit': { const a = S.attacks.find(x => x.id === +d.id); if (a) openAttackModal(a); break; }
+    case 'msave': {
+      const t = draft; if (!t) break;
+      if (!t.ongoing){
+        if (!t.startTs || !t.endTs) return modalError('Please enter both the start and the end.');
+        if (t.endTs <= t.startTs) return modalError('The end must be after the start.');
+        if (t.endTs > Date.now() + 60000) return modalError("The end can't be in the future.");
+      }
+      t.tzOffset = -new Date(t.startTs).getTimezoneOffset();
+      const save = t; hideModal(); saveAttack(save); break;
+    }
+    case 'mclose': closeModal(); break;
+    case 'ghconnect': ghConnect(); break;
+    case 'ghskip': gh = { skip:true }; storageSet(GH_KEY, gh); showConnect = false; setupReady = true; setBadge('local'); render(); break;
+    case 'ghchange': showConnect = true; render(); scrollTo(0, 0); break;
+    case 'ghcancel': showConnect = false; render(); break;
+    case 'syncnow': sync().then(render); break;
+    case 'ghforget': confirmModal('Disconnect this phone?', 'The access token is removed from this phone. Entries already synced stay in the GitHub repository.' + (pendingCount() ? ' ' + pendingCount() + ' change(s) have not synced yet and will stay on this phone only.' : ''), 'Disconnect', 'ghforgetok', ''); break;
+    case 'ghforgetok': gh = { skip:true }; storageSet(GH_KEY, gh); ghError = null; setBadge('local'); closeModal(); break;
+    case 'month': viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() + (+d.v), 1); render(); break;
+    case 'medadd': openMedModal(null); break;
+    case 'mededit': openMedModal(+d.id); break;
+    case 'medsave': {
+      const name = $('mn').value.trim(); if (!name) return modalError('Please enter the medication name.');
+      const m = draftMed; m.name = name; m.defaultDose = $('mdz').value.trim() || null; m.use = $('mu').value; m.class = $('mc').value;
+      m.preventiveStart = m.use === 'preventive' ? ($('mps').value || null) : null;
+      m.preventiveStop = m.use === 'preventive' ? ($('mpe').value || null) : null;
+      if ($('mact')) m.active = $('mact').checked;
+      if (!m.id) m.id = newId();
+      hideModal(); saveMed(m); break;
+    }
+    case 'setupdone': {
+      if (!setupName.trim()) break;
+      S.settings = { patientName:setupName.trim(), dateOfBirth:null, doctorName:null,
+        triggers:CONFIG.triggers.slice(), locations:CONFIG.locations.slice(), createdAt:Date.now() };
+      tab = 'today'; saveSettings(); break;
+    }
+  }
+});
+
+document.addEventListener('input', e => {
+  const el = e.target, d = el.dataset;
+  if (d.scope === 'modal' && d.f && draft) setField(draft, d, el.value);
+  if (el.id === 'sun'){ setupName = el.value; $('sud').disabled = !setupName.trim(); }
+});
+document.addEventListener('change', e => {
+  const el = e.target, d = el.dataset;
+  if (d.scope === 'live' && d.f){ const a = ongoing(); if (a){ setField(a, d, el.value); saveAttack(a, true); } }
+  else if (d.scope === 'modal' && d.f && draft) setField(draft, d, el.value);
+  else if (d.set && S.settings){ S.settings[d.set] = el.type === 'checkbox' ? el.checked : (el.value.trim() || null); saveSettings(true); if (d.set === 'patientName') $('who').textContent = (el.value.trim() || 'Your') + "'s migraine log"; }
+  else if (el.id === 'mu') $('prevDates').hidden = el.value !== 'preventive';
+});
+document.addEventListener('toggle', e => { if (e.target.id === 'det-live') detOpen = e.target.open; }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('modal').hidden) closeModal(); });
+
+setInterval(() => { const el = $('elapsed'), a = ongoing(); if (el && a) el.textContent = fmtDur(Date.now() - a.startTs); }, 30000);
+setInterval(() => { if (online() && badgeState === 'err') sync(); }, 60000);
+onConnectivityChange(on => { if (on) setTimeout(sync, 1500); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && online()) sync(); });
+
+/* ================= boot ================= */
+function start(data){
+  if (data && data.tab) tab = data.tab;
+  $('ver').textContent = 'v' + APP_VERSION + ' · stage 1';
+  migrate(); loadLocal();
+  showConnect = !gh; setupReady = !online();
+  render();
+  if (online()) sync().then(() => { setupReady = true; render(); });
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  window.claude?.hot?.snapshot?.(() => ({ tab }));
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
