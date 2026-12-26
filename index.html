@@ -124,14 +124,14 @@ summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weig
 <script>
 {
 /* ================= CONFIG and RULES ================= */
-const APP_VERSION = '0.2.0';
+const APP_VERSION = '0.2.1';
 const CONFIG = {
   appName: 'Headache diary',
-  triggers: ['poor sleep','too much sleep','stress','let-down after stress','skipped meal','dehydration','alcohol','caffeine change','bright or flickering light','strong smell','screen time','weather change','travel','exercise'],
+  triggers: ['poor sleep','too much sleep','stress','let-down after stress','skipped meal','dehydration','alcohol','caffeine change','bright or flickering light','strong smell','screen time','weather change','travel','exercise','estrogen','progesterone','food related','medication (other)'],
   locations: ['left side','right side','both sides','forehead','behind the eye','temples','back of head','neck']
 };
 const SYMPTOMS = ['nausea','vomiting','light sensitivity','sound sensitivity','smell sensitivity','neck pain','dizziness','fatigue','other'];
-const AURA_TYPES = ['visual','sensory','speech','other'];
+const AURA_TYPES = ['scintillating scotoma','flashing lights','visual spot','blind spots','facial blindness','other visual change','tingling or numbness','speech trouble','other'];
 const DISABILITY = ['none','reduced','bed rest','missed work or school'];
 const MED_CLASSES = ['triptan','simple analgesic','combination analgesic','ergot','opioid','gepant','ditan','anti-nausea','preventive','other'];
 // VERIFY: medication-overuse and frequency thresholds (ICHD-3 based). Not used until stage 3.
@@ -206,7 +206,7 @@ const ongoing = () => S.attacks.find(a => a.ongoing);
 const acuteMeds = () => S.meds.filter(m => m.active && m.use === 'acute');
 function medName(id){ const m = S.meds.find(x => x.id === id); return m ? m.name : 'Unknown medication'; }
 const locs = () => (S.settings && S.settings.locations) || CONFIG.locations;
-const trigs = () => ((S.settings && S.settings.triggers) || CONFIG.triggers).filter(t => t !== 'menstruation');
+const trigs = () => { const out = []; for (const t of CONFIG.triggers.concat((S.settings && S.settings.triggers) || [], (S.settings && S.settings.customTriggers) || [])) if (t !== 'menstruation' && !out.some(x => x.toLowerCase() === t.toLowerCase())) out.push(t); return out; };
 
 /* Headache days: every local calendar day an attack touches (DST-safe date stepping). */
 function attackDays(a){
@@ -485,10 +485,11 @@ function attackFields(t, scope){
   h += '<details id="det-'+scope+'"'+(open ? ' open' : '')+'><summary>More details (optional)</summary>' +
     '<h3>Where it hurts</h3>' + chipSet(scope,'locations',locs(),t.locations,true) +
     '<h3>Aura</h3>' + chipSet(scope,'auraPresent',['yes','no'], t.aura.present === true ? 'yes' : t.aura.present === false ? 'no' : null, false) +
-    (t.aura.present ? '<div style="margin-top:6px">' + chipSet(scope,'auraTypes',AURA_TYPES,t.aura.types,true) + '</div>' : '') +
+    (t.aura.present !== false ? '<p class="muted" style="margin:10px 0 6px">What did you notice? Tap all that apply.</p>' + chipSet(scope,'auraTypes',AURA_TYPES,t.aura.types,true) : '') +
     '<h3>Symptoms</h3>' + chipSet(scope,'symptoms',SYMPTOMS,t.symptoms,true) +
     '<h3>Effect on the day</h3>' + chipSet(scope,'disability',DISABILITY,t.disability,false) +
     '<h3>Possible triggers</h3>' + chipSet(scope,'suspectedTriggers',trigs(),t.suspectedTriggers,true) +
+    '<div class="row" style="margin-top:8px;flex-wrap:nowrap"><input id="nt-'+scope+'" placeholder="Something else…" aria-label="Add another trigger" autocomplete="off" maxlength="60"><button data-act="addtrig" data-scope="'+scope+'" style="flex:none">Add</button></div>' +
     '<label for="notes-'+scope+'">Notes</label><textarea id="notes-'+scope+'" rows="3" data-scope="'+scope+'" data-f="notes">'+esc(t.notes || '')+'</textarea></details>';
   return h;
 }
@@ -630,7 +631,15 @@ document.addEventListener('click', e => {
     case 'start': if (!ongoing()){ detOpen = false; saveAttack(newAttack()); } break;
     case 'past': { const n = newAttack(); n.ongoing = false; const t = Date.now() - Date.now() % 60000; n.startTs = t - 3*3600e3; n.endTs = t; openAttackModal(n); break; }
     case 'pain': apply(sc, t => { const v = +d.v; t.peakPain = t.peakPain === v ? null : v; }); break;
-    case 'toggle': apply(sc, t => { const arr = d.f === 'auraTypes' ? t.aura.types : t[d.f]; const i = arr.indexOf(d.v); if (i < 0) arr.push(d.v); else arr.splice(i, 1); }); break;
+    case 'toggle': apply(sc, t => { const arr = d.f === 'auraTypes' ? t.aura.types : t[d.f]; const i = arr.indexOf(d.v); if (i < 0) arr.push(d.v); else arr.splice(i, 1); if (d.f === 'auraTypes' && arr.length) t.aura.present = true; }); break;
+    case 'addtrig': {
+      const inp = $('nt-' + sc), v = ((inp && inp.value) || '').trim().replace(/\s+/g, ' ').slice(0, 60);
+      if (!v) break;
+      const existing = trigs().find(x => x.toLowerCase() === v.toLowerCase()), name = existing || v;
+      if (!existing && S.settings){ S.settings.customTriggers = (S.settings.customTriggers || []).concat(name); saveSettings(true); }
+      apply(sc, t => { if (!t.suspectedTriggers.includes(name)) t.suspectedTriggers.push(name); });
+      break;
+    }
     case 'pick': apply(sc, t => {
       if (d.f === 'auraPresent'){ const v = d.v === 'yes'; t.aura.present = t.aura.present === v ? null : v; if (!t.aura.present) t.aura.types = []; }
       else t[d.f] = t[d.f] === d.v ? null : d.v;
@@ -701,7 +710,7 @@ document.addEventListener('change', e => {
   else if (el.id === 'mu') $('prevDates').hidden = el.value !== 'preventive';
 });
 document.addEventListener('toggle', e => { if (e.target.id === 'det-live') detOpen = e.target.open; }, true);
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('modal').hidden) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('modal').hidden) closeModal(); if (e.key === 'Enter' && e.target.id && e.target.id.startsWith('nt-')){ e.preventDefault(); const b = e.target.parentNode.querySelector('[data-act=addtrig]'); if (b) b.click(); } });
 
 setInterval(() => { const el = $('elapsed'), a = ongoing(); if (el && a) el.textContent = fmtDur(Date.now() - a.startTs); }, 30000);
 setInterval(() => { if (online() && badgeState === 'err') sync(); }, 60000);
