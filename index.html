@@ -45,6 +45,8 @@ label{display:block;font-size:14px;color:var(--text2);margin:12px 0 4px}
 .b1{background:var(--p1)}.b2{background:var(--p2)}.b3{background:var(--p3)}
 .pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:13px;font-weight:600;color:#1a1a18;white-space:nowrap}
 .pill.b3{color:#fff}.pill.b0{background:var(--bg3);color:var(--text2)}
+:root.dim{color-scheme:dark;--bg:#161616;--bg2:#0d0d0d;--bg3:#232322;--text:#9c9c97;--text2:#7c7c77;--text3:#5c5c58;--line:rgba(255,255,255,.08);--info-bg:#14212e;--info:#7495b5;--warn-bg:#2a1e0e;--warn:#b48a4c;--ok-bg:#17220f;--ok:#7f9a60;--bad-bg:#2a1414;--bad:#b47a7a;--p1:#8c7752;--p2:#8c5c3a;--p3:#7c2d21}
+:root.dim button{min-height:56px}:root.dim .primary{background:#2d2d2b;color:#b8b8b3}:root.dim .live{border-color:#4a2a24}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -70,6 +72,7 @@ main{padding-top:16px;padding-bottom:48px}
   </div>
   <nav class="wrap" id="tabs" hidden>
     <button data-act="tab" data-tab="today" aria-current="page">Today</button>
+    <button data-act="tab" data-tab="log">Log</button>
     <button data-act="tab" data-tab="settings">Settings</button>
   </nav>
 </header>
@@ -88,6 +91,26 @@ main{padding-top:16px;padding-bottom:48px}
 .pain button.b3[aria-pressed=true]{color:#fff}
 .medrow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 44px;gap:6px;align-items:end;margin-top:8px}
 .medrow button{padding:0}
+.medblock{border-top:.5px solid var(--line);margin-top:10px;padding-top:2px}
+.scale{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.scale button{padding:0;font-weight:600}
+.scale button[aria-pressed=true],.stepper strong{color:var(--info)}
+.scale button[aria-pressed=true]{background:var(--info-bg);border-color:var(--info)}
+.scale-l{display:flex;justify-content:space-between;font-size:12px;color:var(--text3);margin-top:3px}
+.stepper{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;align-items:center;gap:6px;text-align:center}
+.stepper button{font-size:22px;padding:0}
+.stepper strong{font-size:20px}
+.yn{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;margin-top:6px}
+.ask{border:1.5px solid var(--info)}
+.det{margin:4px 0;font-size:14px}
+.cal button{aspect-ratio:1;min-height:0;padding:0;border:0;border-radius:6px;position:relative;font-size:13px;background:var(--bg2);color:var(--text)}
+.cal button:disabled{opacity:.4}
+.cal button.b1{background:var(--p1);color:#1a1a18}.cal button.b2{background:var(--p2);color:#1a1a18}.cal button.b3{background:var(--p3);color:#fff}
+.cal button.sel{outline:2px solid var(--info);outline-offset:1px}
+.cal .dot{position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:var(--text)}
+.cal .b3 .dot{background:#fff}
+.cal .tick{position:absolute;bottom:4px;left:32%;right:32%;height:2px;border-radius:2px;background:var(--info)}
+.legend .nosq::before{display:none}
 details{margin-top:16px;border-top:.5px solid var(--line)}
 summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:600}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:10px}
@@ -110,6 +133,7 @@ summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weig
   <section id="connect" hidden></section>
   <section id="setup" hidden></section>
   <section id="today" hidden></section>
+  <section id="log" hidden></section>
   <section id="settings" hidden></section>
   <p class="muted" style="text-align:center;margin-top:24px">This diary records what you enter. It does not give medical advice.</p>
 </main>
@@ -124,7 +148,7 @@ summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weig
 <script>
 {
 /* ================= CONFIG and RULES ================= */
-const APP_VERSION = '0.2.1';
+const APP_VERSION = '0.3.0';
 const CONFIG = {
   appName: 'Headache diary',
   triggers: ['poor sleep','too much sleep','stress','let-down after stress','skipped meal','dehydration','alcohol','caffeine change','bright or flickering light','strong smell','screen time','weather change','travel','exercise','estrogen','progesterone','food related','medication (other)'],
@@ -142,7 +166,7 @@ const RULES = {
   minUsesForMedStats: 3, minExposureDaysForTriggerStats: 5, openAttackPromptHours: 72
 };
 const SCHEMA_VERSION = 1;
-const K = { attacks:'mt.v1.attacks', meds:'mt.v1.meds', settings:'mt.v1.settings', tombs:'mt.v1.tombs', meta:'mt.v1.meta' };
+const K = { attacks:'mt.v1.attacks', checkins:'mt.v1.checkins', meds:'mt.v1.meds', settings:'mt.v1.settings', tombs:'mt.v1.tombs', meta:'mt.v1.meta' };
 
 /* ================= helpers ================= */
 const $ = id => document.getElementById(id);
@@ -151,6 +175,9 @@ let lastId = 0;
 function newId(){ let t = Date.now(); if (t <= lastId) t = lastId + 1; lastId = t; return t; }
 const pad = n => String(n).padStart(2,'0');
 function dayKey(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function keyDate(k){ const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); }
+function shiftDay(k, n){ const d = keyDate(k); d.setDate(d.getDate() + n); return dayKey(d); }
+function fmtDay(k){ return keyDate(k).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}); }
 function toInput(ts){ const d = new Date(ts); return dayKey(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes()); }
 function fromInput(s){ if (!s) return null; const t = new Date(s).getTime(); return isNaN(t) ? null : t; }
 function fmtWhen(ts){ return new Date(ts).toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }
@@ -167,10 +194,10 @@ function storageSet(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); ret
 function onConnectivityChange(cb){ addEventListener('online', () => cb(true)); addEventListener('offline', () => cb(false)); }
 
 /* ================= state ================= */
-let S = { attacks:[], meds:[], settings:null, tombs:[] };
+let S = { attacks:[], checkins:[], meds:[], settings:null, tombs:[] };
 let tab = 'today', viewMonth = null, draft = null, draftMed = null, modalKind = null;
 let badgeState = 'local', storageWarn = false, setupReady = false, detOpen = false;
-let setupName = '';
+let setupName = '', selDay = null, listLimit = 30, ciDate = null, ciShow = false, ciModalDate = null;
 
 function migrate(){
   const meta = storageGet(K.meta, { schemaVersion: 0 });
@@ -178,11 +205,11 @@ function migrate(){
   if (meta.schemaVersion !== SCHEMA_VERSION) storageSet(K.meta, { schemaVersion: SCHEMA_VERSION });
 }
 function loadLocal(){
-  S.attacks = storageGet(K.attacks, []); S.meds = storageGet(K.meds, []);
+  S.attacks = storageGet(K.attacks, []); S.checkins = storageGet(K.checkins, []); S.meds = storageGet(K.meds, []);
   S.settings = storageGet(K.settings, null); S.tombs = storageGet(K.tombs, []);
 }
 function persist(){
-  return [storageSet(K.attacks,S.attacks), storageSet(K.meds,S.meds), storageSet(K.settings,S.settings), storageSet(K.tombs,S.tombs)].every(Boolean);
+  return [storageSet(K.attacks,S.attacks), storageSet(K.checkins,S.checkins), storageSet(K.meds,S.meds), storageSet(K.settings,S.settings), storageSet(K.tombs,S.tombs)].every(Boolean);
 }
 function commit(quiet){
   const ok = persist();
@@ -238,7 +265,10 @@ let lastSync = storageGet(LAST_KEY, null);
 let syncTimer = null, syncing = false, again = false, ghError = null, showConnect = false;
 const online = () => !!(gh && gh.token && !gh.skip);
 const monthOf = ts => dayKey(new Date(ts)).slice(0, 7);
-const attackPath = m => 'attacks/' + m + '.json';
+// Collections kept as one file per month, and how each record picks its month.
+const MONTHLY = { attacks: r => monthOf(r.startTs), checkins: r => r.date.slice(0, 7) };
+const monthPath = (coll, m) => coll + '/' + m + '.json';
+const sortKey = r => r.startTs ?? r.date ?? r.id;
 function clean(r){ const o = {}; for (const k in r) if (k[0] !== '_') o[k] = r[k]; return o; }
 const copy = x => JSON.parse(JSON.stringify(x));
 class HttpErr extends Error { constructor(status){ super('HTTP ' + status); this.status = status; } }
@@ -275,7 +305,7 @@ async function pushList(path, recs, tombIds){
     const map = new Map((Array.isArray(cur.data) ? cur.data : []).map(r => [r.id, r]));
     for (const r of recs){ const ex = map.get(r.id); if (!ex || (ex.updatedAt || 0) <= (r.updatedAt || 0)) map.set(r.id, clean(r)); }
     for (const id of tombIds) map.delete(id);
-    const out = [...map.values()].sort((a, b) => (a.startTs || a.id) - (b.startTs || b.id));
+    const out = [...map.values()].sort((a, b) => { const x = sortKey(a), y = sortKey(b); return x < y ? -1 : x > y ? 1 : 0; });
     try { await writeFile(path, out, cur.sha, 'Update ' + path); return out; }
     catch(e){ if ((e.status === 409 || e.status === 422) && attempt < 2) continue; throw e; }
   }
@@ -296,20 +326,22 @@ function mergeList(coll, arr, inScope){
   for (const [id, rr] of remote) if (!tombIds.has(id) && !allIds.has(id)){ out.push(copy(rr)); changed = true; }
   S[coll] = out; return changed;
 }
-const mergeMonth = (arr, path) => { const m = path.slice(8, 15); return mergeList('attacks', arr, r => monthOf(r.startTs) === m); };
+function mergeMonth(arr, path){ const coll = path.split('/')[0], m = path.slice(coll.length + 1, coll.length + 8); return mergeList(coll, arr, r => MONTHLY[coll](r) === m); }
 
 async function pull(){
   let changed = false;
-  const r = await api('GET', 'attacks');
-  let files = [];
-  if (r.status !== 404){ if (!r.ok) throw new HttpErr(r.status); files = (await r.json()).filter(f => f.type === 'file' && /^\d{4}-\d{2}\.json$/.test(f.name)); }
-  const seen = new Set(files.map(f => f.path));
-  for (const f of files){
-    if (shas[f.path] === f.sha) continue;
-    const cur = await readFile(f.path); shas[f.path] = cur.sha;
-    if (mergeMonth(cur.data, f.path)) changed = true;
+  for (const coll of Object.keys(MONTHLY)){
+    const r = await api('GET', coll);
+    let files = [];
+    if (r.status !== 404){ if (!r.ok) throw new HttpErr(r.status); files = (await r.json()).filter(f => f.type === 'file' && /^\d{4}-\d{2}\.json$/.test(f.name)); }
+    const seen = new Set(files.map(f => f.path));
+    for (const f of files){
+      if (shas[f.path] === f.sha) continue;
+      const cur = await readFile(f.path); shas[f.path] = cur.sha;
+      if (mergeMonth(cur.data, f.path)) changed = true;
+    }
+    for (const p of Object.keys(shas)) if (p.startsWith(coll + '/') && !seen.has(p)){ delete shas[p]; if (mergeMonth([], p)) changed = true; }
   }
-  for (const p of Object.keys(shas)) if (p.startsWith('attacks/') && !seen.has(p)){ delete shas[p]; if (mergeMonth([], p)) changed = true; }
   const meds = await readFile('meds.json');
   if (meds.sha && meds.sha !== shas['meds.json']){ shas['meds.json'] = meds.sha; if (mergeList('meds', meds.data, () => true)) changed = true; }
   const st = await readFile('settings.json');
@@ -320,7 +352,7 @@ async function pull(){
   return changed;
 }
 
-function pendingCount(){ return S.attacks.filter(r => r._dirty).length + S.meds.filter(r => r._dirty).length + (S.settings && S.settings._dirty ? 1 : 0) + S.tombs.length; }
+function pendingCount(){ return S.attacks.filter(r => r._dirty).length + S.checkins.filter(r => r._dirty).length + S.meds.filter(r => r._dirty).length + (S.settings && S.settings._dirty ? 1 : 0) + S.tombs.length; }
 function setBadge(s){
   badgeState = s; const n = pendingCount();
   const t = { local:'On this phone only', syncing:'Syncing…', ok:'Synced', err: n ? n + ' waiting to sync' : 'Sync problem' }[s];
@@ -335,15 +367,15 @@ async function sync(){
   syncing = true; setBadge('syncing');
   let changed = false;
   try {
-    // 1. push attacks, one month file at a time
-    const months = new Map(), slot = p => { if (!months.has(p)) months.set(p, { recs:[], tombs:[] }); return months.get(p); };
-    for (const a of S.attacks) if (a._dirty) slot(attackPath(monthOf(a.startTs))).recs.push(a);
-    for (const t of S.tombs) if (t.coll === 'attacks') slot(attackPath(t.month)).tombs.push(t.id);
+    // 1. push attacks and check-ins, one month file at a time
+    const months = new Map(), slot = (coll, m) => { const p = monthPath(coll, m); if (!months.has(p)) months.set(p, { coll, recs:[], tombs:[] }); return months.get(p); };
+    for (const coll of Object.keys(MONTHLY)) for (const r of S[coll]) if (r._dirty) slot(coll, MONTHLY[coll](r)).recs.push(r);
+    for (const t of S.tombs) if (MONTHLY[t.coll]) slot(t.coll, t.month).tombs.push(t.id);
     for (const [p, ch] of [...months].sort()){
       const stamps = ch.recs.map(r => [r, r.updatedAt]);
       const out = await pushList(p, ch.recs, ch.tombs);
       for (const [r, u] of stamps) if (r.updatedAt === u) r._dirty = false;
-      S.tombs = S.tombs.filter(t => !(t.coll === 'attacks' && attackPath(t.month) === p && ch.tombs.includes(t.id)));
+      S.tombs = S.tombs.filter(t => !(t.coll === ch.coll && monthPath(t.coll, t.month) === p && ch.tombs.includes(t.id)));
       if (mergeMonth(out, p)) changed = true;
       persist();
     }
@@ -382,7 +414,7 @@ async function sync(){
   }
 }
 
-function markAllDirty(){ for (const r of S.attacks) r._dirty = true; for (const r of S.meds) r._dirty = true; if (S.settings) S.settings._dirty = true; persist(); }
+function markAllDirty(){ for (const r of S.attacks) r._dirty = true; for (const r of S.checkins) r._dirty = true; for (const r of S.meds) r._dirty = true; if (S.settings) S.settings._dirty = true; persist(); }
 async function ghConnect(){
   const o = $('gho').value.trim(), r = $('ghr').value.trim(), t = $('ght').value.trim() || (gh && gh.owner === o && gh.repo === r && gh.token) || '';
   const err = m => { const e = $('cerr'); e.textContent = m; e.hidden = false; };
@@ -433,7 +465,7 @@ function errorBanner(){
 }
 
 /* ================= modal (replaces alert/confirm/prompt) ================= */
-function showModal(html){ modalKind = modalKind || 'custom'; $('mbody').innerHTML = html; $('modal').hidden = false; const f = $('mbody').querySelector('input,button'); if (f && modalKind !== 'attack') f.focus(); }
+function showModal(html){ modalKind = modalKind || 'custom'; $('mbody').innerHTML = html; $('modal').hidden = false; const f = $('mbody').querySelector('input,button'); if (f && modalKind !== 'attack' && modalKind !== 'checkin') f.focus(); }
 function hideModal(){ if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); $('modal').hidden = true; modalKind = null; draft = null; draftMed = null; }
 function closeModal(){ hideModal(); render(); }
 function modalError(msg){ const e = $('merr'); if (e){ e.textContent = msg; e.hidden = false; } }
@@ -445,17 +477,19 @@ function confirmModal(title, text, okLabel, act, id){
 /* ================= rendering ================= */
 function render(){
   $('connect').hidden = !showConnect;
-  if (showConnect){ ['waiting','setup','today','settings','tabs'].forEach(i => $(i).hidden = true); renderConnect(); return; }
+  document.documentElement.classList.toggle('dim', !!(!showConnect && S.settings && S.settings.dimMode !== false && ongoing()));
+  if (showConnect){ ['waiting','setup','today','log','settings','tabs'].forEach(i => $(i).hidden = true); renderConnect(); return; }
   const needSetup = !S.settings;
   $('waiting').hidden = !(needSetup && !setupReady);
   $('setup').hidden = !(needSetup && setupReady);
   $('tabs').hidden = needSetup;
   $('today').hidden = needSetup || tab !== 'today';
+  $('log').hidden = needSetup || tab !== 'log';
   $('settings').hidden = needSetup || tab !== 'settings';
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
   $('who').textContent = S.settings && S.settings.patientName ? S.settings.patientName + "'s migraine log" : 'Migraine and headache log';
   if (needSetup){ if (setupReady) renderSetup(); return; }
-  if (tab === 'today') renderToday(); else renderSettings();
+  if (tab === 'today') renderToday(); else if (tab === 'log') renderLog(); else renderSettings();
 }
 
 function chipSet(scope, field, opts, sel, multi){
@@ -475,11 +509,15 @@ function attackFields(t, scope){
   h += am.length
     ? '<div class="chips">' + am.map(m => '<button class="chip" data-act="addmed" data-scope="'+scope+'" data-mid="'+m.id+'">+ '+esc(m.name)+'</button>').join('') + '</div>'
     : '<p class="muted">No medications yet. Add them in Settings.</p>';
+  const now = Date.now();
   h += t.meds.map((x, i) =>
-    '<div class="medrow"><div><label for="mt-'+scope+i+'">'+esc(medName(x.medId))+', time taken</label>' +
+    '<div class="medblock"><div class="medrow"><div><label for="mt-'+scope+i+'">'+esc(medName(x.medId))+', time taken</label>' +
     '<input type="datetime-local" id="mt-'+scope+i+'" data-scope="'+scope+'" data-f="medTime" data-i="'+i+'" value="'+toInput(x.takenTs)+'"></div>' +
     '<div><label for="md-'+scope+i+'">Dose</label><input id="md-'+scope+i+'" data-scope="'+scope+'" data-f="medDose" data-i="'+i+'" value="'+esc(x.dose || '')+'"></div>' +
-    '<button data-act="rmmed" data-scope="'+scope+'" data-i="'+i+'" aria-label="Remove '+esc(medName(x.medId))+'">✕</button></div>'
+    '<button data-act="rmmed" data-scope="'+scope+'" data-i="'+i+'" aria-label="Remove '+esc(medName(x.medId))+'">✕</button></div>' +
+    (scope === 'modal' || now - x.takenTs >= RULES.relief2hPromptMinutes * 60000
+      ? '<p class="muted" style="margin:8px 0 6px">Relief 2 hours after taking it</p><div class="chips">' + RELIEF.map(([v, l]) => '<button class="chip" data-act="mrelief" data-scope="'+scope+'" data-i="'+i+'" data-v="'+v+'" aria-pressed="'+(x.relief2h === v)+'">'+l+'</button>').join('') + '</div>'
+      : '<p class="muted" style="margin:6px 0 0">You’ll be asked how much it helped 2 hours after taking it.</p>') + '</div>'
   ).join('');
   const open = scope === 'modal' || detOpen;
   h += '<details id="det-'+scope+'"'+(open ? ' open' : '')+'><summary>More details (optional)</summary>' +
@@ -497,6 +535,8 @@ function attackFields(t, scope){
 function attackCard(a){
   return '<div class="card live"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Attack in progress</h2><span class="muted">since '+esc(fmtWhen(a.startTs))+'</span></div>' +
     '<p class="big" id="elapsed">'+esc(fmtDur(Date.now() - a.startTs))+'</p><p class="muted" style="margin:0">Everything below is optional and saves as you tap.</p>' +
+    ((a.confirmedOpenAt ? Date.now() - a.confirmedOpenAt > 864e5 : Date.now() - a.startTs > RULES.openAttackPromptHours * 3600e3)
+      ? '<div class="banner" style="margin:12px 0 0">This attack has been open since '+esc(fmtWhen(a.startTs))+'. Is it still going?<div class="row" style="margin-top:8px"><button data-act="stillgoing">Still going</button><button data-act="end">Set the end time</button></div></div>' : '') +
     attackFields(a, 'live') +
     '<div class="row" style="margin-top:18px"><button class="primary" style="flex:1;min-height:52px" data-act="end">Attack ended</button></div>' +
     '<p class="muted" style="margin-bottom:0"><button class="link danger" data-act="del" data-id="'+a.id+'">Started by mistake? Remove it</button></p></div>';
@@ -507,45 +547,156 @@ function monthCard(){
   if (!viewMonth) viewMonth = new Date(now.getFullYear(), now.getMonth(), 1);
   const y = viewMonth.getFullYear(), m = viewMonth.getMonth();
   const map = dayMap(), days = new Date(y, m+1, 0).getDate(), first = new Date(y, m, 1).getDay();
+  const medDays = new Set(); for (const a of S.attacks) for (const x of a.meds) medDays.add(dayKey(new Date(x.takenTs)));
+  const ciDays = new Set(S.checkins.map(c => c.date));
   const tk = dayKey(now), isCurrent = y === now.getFullYear() && m === now.getMonth();
   let count = 0, cells = ['S','M','T','W','T','F','S'].map(w => '<div class="wd" aria-hidden="true">'+w+'</div>').join('');
   for (let i = 0; i < first; i++) cells += '<div class="pad"></div>';
   for (let d = 1; d <= days; d++){
     const k = dayKey(new Date(y, m, d)), has = map.has(k), p = map.get(k);
     if (has) count++;
-    const cls = [has ? (p ? 'b'+band(p) : 'hd0') : '', k === tk ? 'today' : '', k > tk ? 'fut' : ''].join(' ');
-    const lab = new Date(y, m, d).toLocaleDateString('en-US',{month:'short',day:'numeric'}) + (has ? ', headache' + (p != null ? ', worst '+p+' of 10' : '') : '');
-    cells += '<div class="'+cls+'" aria-label="'+esc(lab)+'">'+d+'</div>';
+    const cls = [has ? (p ? 'b'+band(p) : 'hd0') : '', k === tk ? 'today' : '', k > tk ? 'fut' : '', k === selDay ? 'sel' : ''].join(' ');
+    const lab = fmtDay(k) + (has ? ', headache' + (p != null ? ', worst '+p+' of 10' : '') : '') + (medDays.has(k) ? ', medication taken' : '') + (ciDays.has(k) ? ', check-in done' : '');
+    cells += '<button class="'+cls+'" data-act="day" data-k="'+k+'" aria-label="'+esc(lab)+'"'+(k > tk ? ' disabled' : '')+'>'+d+(medDays.has(k) ? '<i class="dot"></i>' : '')+(ciDays.has(k) ? '<i class="tick"></i>' : '')+'</button>';
   }
   const title = viewMonth.toLocaleDateString('en-US',{month:'long',year:'numeric'});
   return '<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">'+esc(title)+'</h2>' +
     '<div class="row" style="gap:4px"><button data-act="month" data-v="-1" aria-label="Previous month">‹</button><button data-act="month" data-v="1" aria-label="Next month"'+(isCurrent ? ' disabled' : '')+'>›</button></div></div>' +
     '<p style="margin:8px 0 0"><span class="count">'+count+'</span> <span class="muted">headache day'+(count === 1 ? '' : 's')+(isCurrent ? ' so far this month' : '')+'</span></p>' +
     '<div class="cal">'+cells+'</div>' +
-    '<div class="legend"><span style="--c:var(--p1)">mild 1–3</span><span style="--c:var(--p2)">moderate 4–6</span><span style="--c:var(--p3)">severe 7–10</span><span style="--c:transparent;">⬚ pain not set</span></div></div>';
+    '<div class="legend"><span style="--c:var(--p1)">mild 1–3</span><span style="--c:var(--p2)">moderate 4–6</span><span style="--c:var(--p3)">severe 7–10</span><span class="nosq">● medication</span><span class="nosq">▬ check-in</span></div></div>';
 }
 
-function recentCard(){
-  const list = S.attacks.filter(a => !a.ongoing).sort((a, b) => b.startTs - a.startTs).slice(0, 15);
-  let h = '<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Recent attacks</h2><button data-act="past">Log a past attack</button></div>';
-  if (!list.length) h += '<p class="muted">Nothing logged yet. When a migraine starts, tap the red button.</p>';
-  h += list.map(a => {
-    const dn = attackDays(a).length;
-    const bits = [fmtDur(a.endTs - a.startTs)]; if (dn > 1) bits.push('spans '+dn+' days'); if (a.aura.present) bits.push('aura');
-    return '<div class="item"><div class="row" style="justify-content:space-between"><strong>'+esc(fmtWhen(a.startTs))+'</strong>'+painPill(a.peakPain)+'</div>' +
-      '<p class="muted" style="margin:4px 0">'+esc(bits.join(' · '))+'</p>' +
-      (a.meds.length ? '<p style="margin:4px 0;font-size:14px">'+a.meds.map(x => esc(medName(x.medId))+' at '+esc(fmtTime(x.takenTs))).join(', ')+'</p>' : '') +
-      '<div class="row"><button data-act="edit" data-id="'+a.id+'">Details</button><button class="link danger" data-act="del" data-id="'+a.id+'">Delete</button></div></div>';
-  }).join('');
+const RELIEF = [['none','No relief'],['partial','Some relief'],['complete','Pain gone']];
+const RELIEF_LABEL = { none:'no relief', partial:'some relief', complete:'pain gone' };
+function attackItem(a){
+  const dn = attackDays(a).length;
+  const bits = [a.ongoing ? 'still going' : fmtDur(a.endTs - a.startTs)]; if (dn > 1) bits.push('spans '+dn+' days'); if (a.disability) bits.push(a.disability);
+  const lines = [];
+  if (a.meds.length) lines.push(a.meds.map(x => medName(x.medId) + (x.dose ? ' ' + x.dose : '') + ' at ' + fmtTime(x.takenTs) + (x.relief2h ? ' (' + RELIEF_LABEL[x.relief2h] + ')' : '')).join('; '));
+  if (a.aura.present) lines.push('Aura' + (a.aura.types.length ? ': ' + a.aura.types.join(', ') : ''));
+  if (a.symptoms.length) lines.push('Symptoms: ' + a.symptoms.join(', '));
+  if (a.locations.length) lines.push('Where: ' + a.locations.join(', '));
+  if (a.suspectedTriggers.length) lines.push('Possible triggers: ' + a.suspectedTriggers.join(', '));
+  return '<div class="item"><div class="row" style="justify-content:space-between"><strong>'+esc(fmtWhen(a.startTs))+'</strong>'+painPill(a.peakPain)+'</div>' +
+    '<p class="muted" style="margin:4px 0">'+esc(bits.join(' · '))+'</p>' + lines.map(l => '<p class="det">'+esc(l)+'</p>').join('') +
+    (a.notes ? '<p class="det muted">'+esc(a.notes)+'</p>' : '') +
+    '<div class="row">' + (a.ongoing ? '' : '<button data-act="edit" data-id="'+a.id+'">Details</button>') + '<button class="link danger" data-act="del" data-id="'+a.id+'">Delete</button></div></div>';
+}
+function ciSummary(c){
+  const b = [];
+  if (c.sleepHours != null) b.push('slept ' + c.sleepHours + ' h');
+  if (c.sleepQuality != null) b.push('sleep quality ' + c.sleepQuality + '/5');
+  if (c.stress != null) b.push('stress ' + c.stress + '/5');
+  if (c.caffeineCups != null) b.push(c.caffeineCups + (c.caffeineCups >= 5 ? '+' : '') + ' cup' + (c.caffeineCups === 1 ? '' : 's') + ' of caffeine');
+  if (c.waterGlasses != null) b.push(c.waterGlasses + ' glass' + (c.waterGlasses === 1 ? '' : 'es') + ' of water');
+  if (c.alcohol != null) b.push(c.alcohol ? 'alcohol' : 'no alcohol');
+  if (c.skippedMeal != null) b.push(c.skippedMeal ? 'skipped a meal' : 'no skipped meals');
+  if (c.exercise != null) b.push(c.exercise ? 'exercised' : 'no exercise');
+  if (c.otherTriggers.length) b.push(c.otherTriggers.join(', '));
+  const t = b.join(' · ');
+  return '<p class="det">' + esc(t ? t[0].toUpperCase() + t.slice(1) : 'Nothing filled in yet') + '</p>' + (c.notes ? '<p class="det muted">'+esc(c.notes)+'</p>' : '');
+}
+function dayPanel(){
+  if (!selDay) return '<p class="muted" style="margin:-4px 4px 12px">Tap a day to see or add what happened.</p>';
+  const atts = S.attacks.filter(a => attackDays(a).includes(selDay)).sort((a, b) => a.startTs - b.startTs), c = ciFor(selDay);
+  return '<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">'+esc(fmtDay(selDay))+'</h2><button class="link" data-act="day" data-k="'+selDay+'">Close</button></div>' +
+    (atts.length ? atts.map(attackItem).join('') : '<p class="muted">No attack logged this day.</p>') +
+    '<h3>Check-in</h3>' + (c ? ciSummary(c) : '<p class="muted" style="margin:0">No check-in this day.</p>') +
+    '<div class="row" style="margin-top:10px"><button data-act="ciedit" data-date="'+selDay+'">'+(c ? 'Edit check-in' : 'Add check-in')+'</button><button data-act="past" data-date="'+selDay+'">Log an attack this day</button></div></div>';
+}
+function attackList(){
+  const all = S.attacks.slice().sort((a, b) => b.startTs - a.startTs), list = all.slice(0, listLimit);
+  let h = '<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">All attacks'+(all.length ? ' ('+all.length+')' : '')+'</h2><button data-act="past">Log a past attack</button></div>';
+  if (!all.length) h += '<p class="muted">Nothing logged yet. When a migraine starts, tap the red button on the Today tab.</p>';
+  h += list.map(attackItem).join('');
+  if (all.length > list.length) h += '<button data-act="more" style="width:100%;margin-top:8px">Show more</button>';
   return h + '</div>';
 }
+function renderLog(){ $('log').innerHTML = errorBanner() + monthCard() + dayPanel() + attackList(); }
 
+/* daily check-in */
+const ciFor = date => S.checkins.find(c => c.date === date);
+function newCheckin(date){ return { id:date, date, sleepHours:null, sleepQuality:null, stress:null, caffeineCups:null, waterGlasses:null, alcohol:null, skippedMeal:null, exercise:null, otherTriggers:[], notes:null }; }
+function editCheckin(date, fn, quiet){
+  let c = ciFor(date); if (!c) c = newCheckin(date);
+  fn(c); upsert('checkins', c, quiet);
+  if (modalKind === 'checkin' && !quiet) renderCheckinModal(false);
+}
+const STEP = { sleepHours:{ step:0.5, min:0, max:16, plus:7, minus:7 }, waterGlasses:{ step:1, min:0, max:20, plus:1, minus:0 } };
+function ciScale(c, f, lo, hi){
+  return '<div class="scale">' + [1,2,3,4,5].map(n => '<button data-act="ci" data-date="'+c.date+'" data-f="'+f+'" data-v="'+n+'" aria-pressed="'+(c[f] === n)+'">'+n+'</button>').join('') +
+    '</div><div class="scale-l"><span>'+lo+'</span><span>'+hi+'</span></div>';
+}
+function ciStep(c, f, unit, label){
+  const v = c[f];
+  return '<div class="stepper"><button data-act="cistep" data-date="'+c.date+'" data-f="'+f+'" data-v="-1" aria-label="Less '+label+'">−</button>' +
+    '<output>'+(v == null ? '<span class="muted">not set</span>' : '<strong>'+esc(v)+'</strong> '+unit)+'</output>' +
+    '<button data-act="cistep" data-date="'+c.date+'" data-f="'+f+'" data-v="1" aria-label="More '+label+'">+</button></div>';
+}
+function ciYesNo(c, f, label){
+  return '<div class="yn"><span>'+label+'</span><div class="chips">' + ['yes','no'].map(o => '<button class="chip" data-act="ci" data-date="'+c.date+'" data-f="'+f+'" data-v="'+o+'" aria-pressed="'+(c[f] === (o === 'yes'))+'">'+o+'</button>').join('') + '</div></div>';
+}
+function checkinFields(c, where){
+  return '<h3>Sleep last night</h3>' + ciStep(c, 'sleepHours', 'hours', 'sleep') +
+    '<p class="muted" style="margin:10px 0 6px">How well did you sleep?</p>' + ciScale(c, 'sleepQuality', 'badly', 'very well') +
+    '<h3>Stress today</h3>' + ciScale(c, 'stress', 'calm', 'very stressed') +
+    '<h3>Caffeine (cups)</h3><div class="chips">' + [0,1,2,3,4,5].map(n => '<button class="chip" data-act="ci" data-date="'+c.date+'" data-f="caffeineCups" data-v="'+n+'" aria-pressed="'+(c.caffeineCups === n)+'">'+(n === 5 ? '5+' : n)+'</button>').join('') + '</div>' +
+    '<h3>Water (glasses)</h3>' + ciStep(c, 'waterGlasses', 'glasses', 'water') +
+    '<h3>Today</h3>' + ciYesNo(c, 'alcohol', 'Alcohol') + ciYesNo(c, 'skippedMeal', 'Skipped a meal') + ciYesNo(c, 'exercise', 'Exercise') +
+    '<h3>Anything else that might matter</h3><div class="chips">' + trigs().map(t => '<button class="chip" data-act="citrig" data-date="'+c.date+'" data-v="'+esc(t)+'" aria-pressed="'+c.otherTriggers.includes(t)+'">'+esc(t)+'</button>').join('') + '</div>' +
+    '<div class="row" style="margin-top:8px;flex-wrap:nowrap"><input id="nt-'+where+'" placeholder="Something else…" aria-label="Add something else" autocomplete="off" maxlength="60"><button data-act="addtrig" data-scope="'+where+'" data-date="'+c.date+'" style="flex:none">Add</button></div>' +
+    '<label for="cin-'+where+'">Notes</label><textarea id="cin-'+where+'" rows="2" data-cdate="'+c.date+'">'+esc(c.notes || '')+'</textarea>';
+}
+function checkinCard(){
+  const t = dayKey(new Date());
+  if (!ciDate || ciDate > t) ciDate = t;
+  const done = !!ciFor(ciDate), c = ciFor(ciDate) || newCheckin(ciDate);
+  const label = ciDate === t ? 'Today' : ciDate === shiftDay(t, -1) ? 'Yesterday' : fmtDay(ciDate);
+  return '<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Daily check-in</h2>' +
+    '<div class="row" style="gap:4px"><button data-act="cidate" data-v="-1" aria-label="Previous day">‹</button><strong style="min-width:92px;text-align:center">'+esc(label)+'</strong><button data-act="cidate" data-v="1" aria-label="Next day"'+(ciDate === t ? ' disabled' : '')+'>›</button></div></div>' +
+    '<p class="muted" style="margin:6px 0 0">'+(done ? 'Saved. Change anything below.' : 'About 20 seconds, even on good days. Pain-free days are what make patterns show up.')+'</p>' +
+    checkinFields(c, 'ct') + '</div>';
+}
+function openCheckinModal(date){ modalKind = 'checkin'; ciModalDate = date; renderCheckinModal(true); }
+function renderCheckinModal(first){
+  const box = document.querySelector('.box'), keep = box.scrollTop;
+  const c = ciFor(ciModalDate) || newCheckin(ciModalDate);
+  showModal('<h2 id="mtitle">Check-in · '+esc(fmtDay(ciModalDate))+'</h2><p class="muted" style="margin:0">Saves as you tap.</p>' + checkinFields(c, 'cm') +
+    '<div class="row" style="margin-top:18px"><button class="primary" style="flex:1" data-act="mclose">Done</button></div>');
+  box.scrollTop = first ? 0 : keep;
+}
+
+/* relief follow-up: asked once 2 hours have passed, for doses in the last 3 days */
+function pendingRelief(){
+  const now = Date.now(), out = [];
+  for (const a of S.attacks) a.meds.forEach((m, i) => {
+    const age = now - m.takenTs;
+    if (m.relief2h == null && !m.reliefSkipped && age >= RULES.relief2hPromptMinutes * 60000 && age < 3 * 864e5) out.push({ a, i, m });
+  });
+  return out.sort((x, y) => x.m.takenTs - y.m.takenTs).slice(0, 3);
+}
+function reliefCard(){
+  return pendingRelief().map(({ a, i, m }) => '<div class="card ask"><h2>How much did '+esc(medName(m.medId))+' help?</h2>' +
+    '<p class="muted" style="margin:0 0 10px">Taken '+esc(fmtWhen(m.takenTs))+'. Think about how you felt 2 hours later.</p><div class="chips">' +
+    RELIEF.map(([v, l]) => '<button class="chip" data-act="relief" data-id="'+a.id+'" data-i="'+i+'" data-v="'+v+'">'+l+'</button>').join('') +
+    '<button class="link" data-act="relief" data-id="'+a.id+'" data-i="'+i+'" data-v="skip">Not sure</button></div></div>').join('');
+}
+function summaryCard(){
+  const now = new Date(), mk = dayKey(now).slice(0, 7);
+  const days = [...dayMap().keys()].filter(k => k.startsWith(mk)).length;
+  const last = S.attacks.filter(a => !a.ongoing).sort((a, b) => b.startTs - a.startTs)[0];
+  return '<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-end"><div><span class="count">'+days+'</span> <span class="muted">headache day'+(days === 1 ? '' : 's')+' so far in '+esc(now.toLocaleDateString('en-US',{month:'long'}))+'</span>' +
+    (last ? '<p class="muted" style="margin:6px 0 0">Last attack '+esc(fmtWhen(last.startTs))+' '+painPill(last.peakPain)+'</p>' : '') +
+    '</div><button data-act="tab" data-tab="log">Open log</button></div></div>';
+}
 function renderToday(){
-  const a = ongoing(); let h = '';
-  h += errorBanner();
-  if (storageWarn) h += '<div class="banner">This browser would not save your last change. Keep the page open and try again.</div>';
+  const a = ongoing(); let h = errorBanner();
+  if (storageWarn) h += '<div class="banner">This phone would not save your last change. Keep the app open and try again.</div>';
+  h += reliefCard();
   h += a ? attackCard(a) : '<div class="card" style="padding:12px"><button class="start" data-act="start">Migraine started<small>One tap. Add the details later.</small></button></div>';
-  $('today').innerHTML = h + monthCard() + recentCard();
+  h += a && !ciShow ? '<div class="card"><div class="row" style="justify-content:space-between"><span class="muted" style="flex:1">The daily check-in can wait until you feel better.</span><button data-act="cishow">Open it</button></div></div>' : checkinCard();
+  $('today').innerHTML = h + summaryCard();
 }
 
 function medListHtml(){
@@ -571,7 +722,10 @@ function renderSettings(){
     '<label for="sd">Date of birth (optional)</label><input type="date" id="sd" data-set="dateOfBirth" value="'+esc(s.dateOfBirth || '')+'">' +
     '<label for="sdr">Doctor (optional)</label><input id="sdr" data-set="doctorName" placeholder="e.g. Dr. Patel, Neurology" value="'+esc(s.doctorName || '')+'"></div>';
   h += '<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Medications</h2><button data-act="medadd">+ Add</button></div>' + medListHtml() + '</div>';
-  h += errorBanner() + storageCard() + '<p class="muted">Version '+esc(APP_VERSION)+' · stage 1. Coming next: daily check-ins, the full log, insights and the doctor report.</p>';
+  h += '<div class="card"><h2>During an attack</h2><label class="check" style="margin:0"><input type="checkbox" data-set="dimMode"'+(s.dimMode !== false ? ' checked' : '')+'> Dim the screen while an attack is in progress</label></div>';
+  const ct = s.customTriggers || [];
+  h += '<div class="card"><h2>Your own triggers</h2>' + (ct.length ? '<p class="muted" style="margin-top:0">Ones you typed in. Removing one keeps it on past entries.</p><div class="chips">' + ct.map(t => '<button class="chip" data-act="rmtrig" data-v="'+esc(t)+'" aria-label="Remove '+esc(t)+'">'+esc(t)+' ✕</button>').join('') + '</div>' : '<p class="muted" style="margin:0">None yet. Type one into “Something else…” on an attack or check-in.</p>') + '</div>';
+  h += errorBanner() + storageCard() + '<p class="muted">Version '+esc(APP_VERSION)+' · stage 2. Coming next: insights and the doctor report.</p>';
   $('settings').innerHTML = h;
 }
 
@@ -629,7 +783,24 @@ document.addEventListener('click', e => {
   switch (d.act){
     case 'tab': tab = d.tab; render(); scrollTo(0, 0); break;
     case 'start': if (!ongoing()){ detOpen = false; saveAttack(newAttack()); } break;
-    case 'past': { const n = newAttack(); n.ongoing = false; const t = Date.now() - Date.now() % 60000; n.startTs = t - 3*3600e3; n.endTs = t; openAttackModal(n); break; }
+    case 'past': {
+      const n = newAttack(); n.ongoing = false; const t = Date.now() - Date.now() % 60000;
+      if (d.date && d.date < dayKey(new Date())){ const k = keyDate(d.date); k.setHours(9, 0, 0, 0); n.startTs = k.getTime(); n.endTs = n.startTs + 3*3600e3; }
+      else { n.startTs = t - 3*3600e3; n.endTs = t; }
+      openAttackModal(n); break;
+    }
+    case 'mrelief': apply(sc, t => { const m = t.meds[+d.i]; if (m){ m.relief2h = m.relief2h === d.v ? null : d.v; delete m.reliefSkipped; } }); break;
+    case 'relief': { const a = S.attacks.find(x => x.id === +d.id), m = a && a.meds[+d.i]; if (!m) break; if (d.v === 'skip') m.reliefSkipped = true; else { m.relief2h = d.v; delete m.reliefSkipped; } saveAttack(a); break; }
+    case 'stillgoing': { const a = ongoing(); if (a){ a.confirmedOpenAt = Date.now(); saveAttack(a); } break; }
+    case 'ci': editCheckin(d.date, c => { const v = ['alcohol','skippedMeal','exercise'].includes(d.f) ? d.v === 'yes' : +d.v; c[d.f] = c[d.f] === v ? null : v; }); break;
+    case 'cistep': editCheckin(d.date, c => { const g = STEP[d.f], dir = +d.v; let v = c[d.f]; v = v == null ? (dir > 0 ? g.plus : g.minus) : Math.min(g.max, Math.max(g.min, v + dir * g.step)); c[d.f] = v; }); break;
+    case 'citrig': editCheckin(d.date, c => { const i = c.otherTriggers.indexOf(d.v); if (i < 0) c.otherTriggers.push(d.v); else c.otherTriggers.splice(i, 1); }); break;
+    case 'cidate': { const t = dayKey(new Date()), n = shiftDay(ciDate || t, +d.v); if (n <= t && n >= shiftDay(t, -60)) ciDate = n; render(); break; }
+    case 'cishow': ciShow = true; render(); break;
+    case 'ciedit': openCheckinModal(d.date); break;
+    case 'day': selDay = selDay === d.k ? null : d.k; render(); break;
+    case 'more': listLimit += 30; render(); break;
+    case 'rmtrig': S.settings.customTriggers = (S.settings.customTriggers || []).filter(x => x !== d.v); saveSettings(); break;
     case 'pain': apply(sc, t => { const v = +d.v; t.peakPain = t.peakPain === v ? null : v; }); break;
     case 'toggle': apply(sc, t => { const arr = d.f === 'auraTypes' ? t.aura.types : t[d.f]; const i = arr.indexOf(d.v); if (i < 0) arr.push(d.v); else arr.splice(i, 1); if (d.f === 'auraTypes' && arr.length) t.aura.present = true; }); break;
     case 'addtrig': {
@@ -637,7 +808,8 @@ document.addEventListener('click', e => {
       if (!v) break;
       const existing = trigs().find(x => x.toLowerCase() === v.toLowerCase()), name = existing || v;
       if (!existing && S.settings){ S.settings.customTriggers = (S.settings.customTriggers || []).concat(name); saveSettings(true); }
-      apply(sc, t => { if (!t.suspectedTriggers.includes(name)) t.suspectedTriggers.push(name); });
+      if (d.date) editCheckin(d.date, c => { if (!c.otherTriggers.includes(name)) c.otherTriggers.push(name); });
+      else apply(sc, t => { if (!t.suspectedTriggers.includes(name)) t.suspectedTriggers.push(name); });
       break;
     }
     case 'pick': apply(sc, t => {
@@ -706,7 +878,8 @@ document.addEventListener('change', e => {
   const el = e.target, d = el.dataset;
   if (d.scope === 'live' && d.f){ const a = ongoing(); if (a){ setField(a, d, el.value); saveAttack(a, true); } }
   else if (d.scope === 'modal' && d.f && draft) setField(draft, d, el.value);
-  else if (d.set && S.settings){ S.settings[d.set] = el.type === 'checkbox' ? el.checked : (el.value.trim() || null); saveSettings(true); if (d.set === 'patientName') $('who').textContent = (el.value.trim() || 'Your') + "'s migraine log"; }
+  else if (d.cdate) editCheckin(d.cdate, c => { c.notes = el.value.trim() ? el.value : null; }, true);
+  else if (d.set && S.settings){ S.settings[d.set] = el.type === 'checkbox' ? el.checked : (el.value.trim() || null); saveSettings(true); if (d.set === 'dimMode') render(); if (d.set === 'patientName') $('who').textContent = (el.value.trim() || 'Your') + "'s migraine log"; }
   else if (el.id === 'mu') $('prevDates').hidden = el.value !== 'preventive';
 });
 document.addEventListener('toggle', e => { if (e.target.id === 'det-live') detOpen = e.target.open; }, true);
@@ -720,7 +893,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 /* ================= boot ================= */
 function start(data){
   if (data && data.tab) tab = data.tab;
-  $('ver').textContent = 'v' + APP_VERSION + ' · stage 1';
+  $('ver').textContent = 'v' + APP_VERSION + ' · stage 2';
   migrate(); loadLocal();
   showConnect = !gh; setupReady = !online();
   render();
