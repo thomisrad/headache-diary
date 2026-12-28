@@ -73,6 +73,7 @@ main{padding-top:16px;padding-bottom:48px}
   <nav class="wrap" id="tabs" hidden>
     <button data-act="tab" data-tab="today" aria-current="page">Today</button>
     <button data-act="tab" data-tab="log">Log</button>
+    <button data-act="tab" data-tab="insights">Insights</button>
     <button data-act="tab" data-tab="settings">Settings</button>
   </nav>
 </header>
@@ -111,6 +112,38 @@ main{padding-top:16px;padding-bottom:48px}
 .cal .b3 .dot{background:#fff}
 .cal .tick{position:absolute;bottom:4px;left:32%;right:32%;height:2px;border-radius:2px;background:var(--info)}
 .legend .nosq::before{display:none}
+.wins{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}
+.wins button{flex:1 1 0;padding:0 8px;font-size:15px}
+.wins button[aria-pressed=true]{background:var(--text);color:var(--bg);border-color:var(--text);font-weight:600}
+.note{background:var(--info-bg);color:var(--info);border-color:transparent;font-size:15px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:12px}
+.tile{background:var(--bg);border:.5px solid var(--line);border-radius:12px;padding:12px}
+.tile b{display:block;font-size:28px;line-height:1.1;margin-bottom:2px}
+.tile span{font-size:13px;color:var(--text2)}
+.flag{border-radius:8px;padding:10px 12px;margin:8px 0 0;font-size:15px}
+.flag.warn{background:var(--warn-bg);color:var(--warn)}.flag.bad{background:var(--bad-bg);color:var(--bad)}
+.bars{position:relative;display:flex;align-items:flex-end;gap:4px;height:170px;padding-top:20px;border-bottom:1px solid var(--line)}
+.bc{flex:1 1 0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;cursor:pointer;position:relative;z-index:1}
+.bar{width:100%;max-width:44px;border-radius:4px 4px 0 0;min-height:2px}
+.bar.part{opacity:.5}
+.bc.on .bar{outline:2px solid var(--text);outline-offset:1px}
+.bv{font-size:12px;color:var(--text2);margin-bottom:2px}
+.bls{display:flex;gap:4px;margin-top:4px}.bls span{flex:1 1 0;text-align:center;font-size:12px;color:var(--text3)}
+.ref{position:absolute;left:0;right:0;border-top:1px dashed var(--text3)}
+.ref span{position:absolute;left:0;top:-17px;font-size:11px;color:var(--text3)}
+.cap{min-height:20px;font-size:14px;color:var(--text2);margin:8px 0 0}
+.dots{position:relative;height:160px;border-left:1px solid var(--line);margin:8px 6px 0 22px}
+.dots i{position:absolute;width:14px;height:14px;border-radius:50%;transform:translate(-50%,50%);box-shadow:0 0 0 2px var(--bg);cursor:pointer;z-index:1}
+.dots i::after{content:"";position:absolute;inset:-10px}
+.dots i.on{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--text)}
+.dots .gl{position:absolute;left:0;right:0;border-top:1px solid var(--line)}
+.dots .gl span{position:absolute;left:-22px;top:-9px;font-size:11px;color:var(--text3)}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+.t th,.t td{text-align:left;padding:8px 6px;border-bottom:.5px solid var(--line);vertical-align:top}
+.t th{color:var(--text2);font-weight:600;font-size:13px}.t .n{text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+.hb{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 2em;gap:8px;align-items:center;margin:8px 0;font-size:14px}
+.hb .tr{background:var(--bg2);border-radius:4px;height:14px}.hb .fl{height:100%;border-radius:4px}.hb .n{text-align:right;color:var(--text2)}
 details{margin-top:16px;border-top:.5px solid var(--line)}
 summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:600}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:10px}
@@ -134,6 +167,7 @@ summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weig
   <section id="setup" hidden></section>
   <section id="today" hidden></section>
   <section id="log" hidden></section>
+  <section id="insights" hidden></section>
   <section id="settings" hidden></section>
   <p class="muted" style="text-align:center;margin-top:24px">This diary records what you enter. It does not give medical advice.</p>
 </main>
@@ -148,7 +182,7 @@ summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weig
 <script>
 {
 /* ================= CONFIG and RULES ================= */
-const APP_VERSION = '0.3.0';
+const APP_VERSION = '0.4.0';
 const CONFIG = {
   appName: 'Headache diary',
   triggers: ['poor sleep','too much sleep','stress','let-down after stress','skipped meal','dehydration','alcohol','caffeine change','bright or flickering light','strong smell','screen time','weather change','travel','exercise','estrogen','progesterone','food related','medication (other)'],
@@ -197,7 +231,7 @@ function onConnectivityChange(cb){ addEventListener('online', () => cb(true)); a
 let S = { attacks:[], checkins:[], meds:[], settings:null, tombs:[] };
 let tab = 'today', viewMonth = null, draft = null, draftMed = null, modalKind = null;
 let badgeState = 'local', storageWarn = false, setupReady = false, detOpen = false;
-let setupName = '', selDay = null, listLimit = 30, ciDate = null, ciShow = false, ciModalDate = null;
+let insWin = 90, setupName = '', selDay = null, listLimit = 30, ciDate = null, ciShow = false, ciModalDate = null;
 
 function migrate(){
   const meta = storageGet(K.meta, { schemaVersion: 0 });
@@ -478,18 +512,19 @@ function confirmModal(title, text, okLabel, act, id){
 function render(){
   $('connect').hidden = !showConnect;
   document.documentElement.classList.toggle('dim', !!(!showConnect && S.settings && S.settings.dimMode !== false && ongoing()));
-  if (showConnect){ ['waiting','setup','today','log','settings','tabs'].forEach(i => $(i).hidden = true); renderConnect(); return; }
+  if (showConnect){ ['waiting','setup','today','log','insights','settings','tabs'].forEach(i => $(i).hidden = true); renderConnect(); return; }
   const needSetup = !S.settings;
   $('waiting').hidden = !(needSetup && !setupReady);
   $('setup').hidden = !(needSetup && setupReady);
   $('tabs').hidden = needSetup;
   $('today').hidden = needSetup || tab !== 'today';
   $('log').hidden = needSetup || tab !== 'log';
+  $('insights').hidden = needSetup || tab !== 'insights';
   $('settings').hidden = needSetup || tab !== 'settings';
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
   $('who').textContent = S.settings && S.settings.patientName ? S.settings.patientName + "'s migraine log" : 'Migraine and headache log';
   if (needSetup){ if (setupReady) renderSetup(); return; }
-  if (tab === 'today') renderToday(); else if (tab === 'log') renderLog(); else renderSettings();
+  if (tab === 'today') renderToday(); else if (tab === 'log') renderLog(); else if (tab === 'insights') renderInsights(); else renderSettings();
 }
 
 function chipSet(scope, field, opts, sel, multi){
@@ -699,6 +734,186 @@ function renderToday(){
   $('today').innerHTML = h + summaryCard();
 }
 
+/* ================= insights ================= */
+const DAY = 864e5;
+const CLASS_LABEL = c => c.charAt(0).toUpperCase() + c.slice(1);
+const medOf = id => S.meds.find(x => x.id === id);
+function acuteDays(fromKey, toKey){
+  const by = {}, all = new Set();
+  for (const a of S.attacks) for (const x of a.meds){
+    const m = medOf(x.medId); if (m && m.use !== 'acute') continue;
+    const k = dayKey(new Date(x.takenTs)); if (k < fromKey || k > toKey) continue;
+    const c = m ? m.class : 'other';
+    (by[c] = by[c] || new Set()).add(k); all.add(k);
+  }
+  return { by, all };
+}
+function monthsBack(n){
+  const out = [], now = new Date();
+  for (let i = n - 1; i >= 0; i--){
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1), e = new Date(d.getFullYear(), d.getMonth() + 1, 0);
+    out.push({ key: dayKey(d).slice(0, 7), from: dayKey(d), to: dayKey(e), label: d.toLocaleDateString('en-US', { month:'short' }), long: d.toLocaleDateString('en-US', { month:'long', year:'numeric' }), partial: i === 0 });
+  }
+  return out;
+}
+function countDays(map, fromKey, toKey){ let n = 0; for (const k of map.keys()) if (k >= fromKey && k <= toKey) n++; return n; }
+const median = a => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const pct = (n, d) => d ? Math.round(100 * n / d) + '%' : '–';
+
+// VERIFY: medication-overuse and frequency flags. Thresholds come from RULES (ICHD-3 based).
+// They only describe counts in neutral words; they never advise.
+function computeFlags(){
+  const out = [], t = dayKey(new Date()), f = shiftDay(t, -29);
+  const { by } = acuteDays(f, t), limitedDays = new Set();
+  let limitedClasses = 0, anyRed = false;
+  for (const c of Object.keys(by)){
+    const lim = RULES.medOveruseDays[c], n = by[c].size;
+    if (!lim || RULES.medOveruseUncountedClasses.includes(c)) continue;
+    limitedClasses++; by[c].forEach(k => limitedDays.add(k));
+    if (n >= lim){ anyRed = true; out.push({ level:'bad', text: CLASS_LABEL(c) + ' taken on ' + n + ' days in the last 30. Your doctor may want to review this.' }); }
+    else if (n >= Math.ceil(lim * 0.8)) out.push({ level:'warn', text: CLASS_LABEL(c) + ' taken on ' + n + ' days in the last 30. Doctors usually watch for ' + lim + ' or more.' });
+  }
+  if (!anyRed && limitedClasses > 1 && limitedDays.size >= RULES.medOveruseDays.anyAcuteCombined)
+    out.push({ level:'bad', text: 'Acute medication of more than one type taken on ' + limitedDays.size + ' days in the last 30. Your doctor may want to review this.' });
+  const months = monthsBack(RULES.sustainedMonths + 1).slice(0, -1), map = dayMap();
+  const counts = months.map(m => countDays(map, m.from, m.to));
+  if (counts.every(n => n >= RULES.highFrequencyHeadacheDays))
+    out.push({ level:'bad', text: RULES.highFrequencyHeadacheDays + ' or more headache days a month for the last ' + RULES.sustainedMonths + ' months (' + counts.join(', ') + '). Worth discussing with your doctor.' });
+  return out;
+}
+
+const FACTORS = [
+  ['Slept under 6 hours', c => c.sleepHours == null ? null : c.sleepHours < 6],
+  ['Slept badly (1–2 of 5)', c => c.sleepQuality == null ? null : c.sleepQuality <= 2],
+  ['High stress (4–5 of 5)', c => c.stress == null ? null : c.stress >= 4],
+  ['3 or more cups of caffeine', c => c.caffeineCups == null ? null : c.caffeineCups >= 3],
+  ['3 or fewer glasses of water', c => c.waterGlasses == null ? null : c.waterGlasses <= 3],
+  ['Alcohol', c => c.alcohol],
+  ['Skipped a meal', c => c.skippedMeal],
+  ['Exercise', c => c.exercise]
+];
+function triggerRows(fromKey, toKey){
+  const t = dayKey(new Date());
+  const cis = S.checkins.filter(c => c.date >= fromKey && c.date <= toKey && c.date < t);
+  const starts = new Set(S.attacks.map(a => dayKey(new Date(a.startTs))));
+  const hit = c => starts.has(c.date) || starts.has(shiftDay(c.date, 1));
+  const facs = FACTORS.slice();
+  const extra = new Set(); cis.forEach(c => c.otherTriggers.forEach(x => extra.add(x)));
+  extra.forEach(x => facs.push([CLASS_LABEL(x), c => c.otherTriggers.includes(x)]));
+  const rows = [];
+  let hidden = 0;
+  for (const [name, fn] of facs){
+    let ey = 0, en = 0, ny = 0, nn = 0;
+    for (const c of cis){ const v = fn(c); if (v == null) continue; if (v){ en++; if (hit(c)) ey++; } else { nn++; if (hit(c)) ny++; } }
+    if (en < RULES.minExposureDaysForTriggerStats || nn < RULES.minExposureDaysForTriggerStats){ if (en) hidden++; continue; }
+    rows.push({ name, ey, en, ny, nn, diff: ey / en - ny / nn });
+  }
+  rows.sort((a, b) => b.diff - a.diff);
+  return { rows, hidden, days: cis.length };
+}
+
+function barChart(id, title, sub, items, opts){
+  const max = Math.max(opts.ref || 0, ...items.map(i => i.v), 1);
+  const bars = items.map(i => '<div class="bc" data-tip="'+esc(i.tip)+'" aria-label="'+esc(i.tip)+'" role="img"><span class="bv">'+i.v+'</span><div class="bar'+(i.part ? ' part' : '')+'" style="height:'+(100 * i.v / max)+'%;background:'+opts.color+'"></div></div>').join('');
+  const ref = opts.ref ? '<div class="ref" style="bottom:'+(100 * opts.ref / max)+'%"><span>'+esc(opts.refLabel)+'</span></div>' : '';
+  return '<div class="card chart" id="'+id+'"><h2>'+esc(title)+'</h2><p class="muted" style="margin:0 0 10px">'+esc(sub)+'</p>' +
+    '<div class="plot"><div class="bars">'+ref+bars+'</div></div><div class="bls">'+items.map(i => '<span>'+esc(i.label)+'</span>').join('')+'</div>' +
+    '<p class="cap" aria-live="polite">Tap a bar for details.</p>' +
+    '<details><summary>Show as table</summary><table class="t"><thead><tr><th>Month</th><th class="n">'+esc(opts.unit)+'</th></tr></thead><tbody>' +
+    items.map(i => '<tr><td>'+esc(i.long)+'</td><td class="n">'+i.v+'</td></tr>').join('') + '</tbody></table></details></div>';
+}
+function painChart(atts, fromTs){
+  const pts = atts.filter(a => a.peakPain != null).sort((a, b) => a.startTs - b.startTs);
+  if (!pts.length) return '';
+  const span = Math.max(Date.now() - fromTs, DAY);
+  const dots = pts.map(a => { const tip = fmtWhen(a.startTs) + ': worst pain ' + a.peakPain + '/10' + (a.ongoing ? ', still going' : ', ' + fmtDur(a.endTs - a.startTs));
+    return '<i class="b'+band(a.peakPain)+'" style="left:'+(100 * (a.startTs - fromTs) / span)+'%;bottom:'+(a.peakPain * 10)+'%" data-tip="'+esc(tip)+'" aria-label="'+esc(tip)+'" role="img"></i>'; }).join('');
+  const grid = [0, 5, 10].map(v => '<div class="gl" style="bottom:'+(v * 10)+'%"><span>'+v+'</span></div>').join('');
+  const d0 = new Date(fromTs).toLocaleDateString('en-US', { month:'short', day:'numeric' });
+  return '<div class="card chart"><h2>Worst pain of each attack</h2><p class="muted" style="margin:0 0 10px">0 to 10, oldest on the left</p>' +
+    '<div class="dots">'+grid+dots+'</div><div class="bls" style="margin-left:22px;justify-content:space-between"><span style="flex:none">'+esc(d0)+'</span><span style="flex:none">Today</span></div>' +
+    '<p class="cap" aria-live="polite">Tap a dot for details.</p></div>';
+}
+function hbars(rows, color){
+  const max = Math.max(1, ...rows.map(r => r[1]));
+  return rows.map(([l, n]) => '<div class="hb"><span>'+esc(l)+'</span><div class="tr"><div class="fl" style="width:'+(100 * n / max)+'%;background:'+color+'"></div></div><span class="n">'+n+'</span></div>').join('');
+}
+
+function renderInsights(){
+  const W = insWin, t = dayKey(new Date()), from = shiftDay(t, -(W - 1)), fromTs = keyDate(from).getTime();
+  const first = Math.min(Date.now(), ...S.attacks.map(a => a.startTs), ...S.checkins.map(c => keyDate(c.date).getTime()));
+  const map = dayMap();
+  const atts = S.attacks.filter(a => (a.endTs ?? Date.now()) >= fromTs);
+  const done = atts.filter(a => !a.ongoing && a.startTs >= fromTs);
+  let h = errorBanner() + '<div class="wins" role="group" aria-label="Time window">' + [[30,'30 days'],[90,'90 days'],[365,'12 months']].map(([v, l]) => '<button data-act="win" data-v="'+v+'" aria-pressed="'+(W === v)+'">'+l+'</button>').join('') + '</div>';
+  if (!S.attacks.length && !S.checkins.length){ $('insights').innerHTML = h + '<div class="card"><p class="muted" style="margin:0">Nothing to show yet. Insights appear once a few attacks and check-ins are logged.</p></div>'; return; }
+  if (Date.now() - first < 60 * DAY) h += '<div class="card note"><strong>Keep logging, including pain-free days.</strong> Patterns become reliable after about two months. Numbers below are early.</div>';
+
+  const flags = computeFlags();
+  if (flags.length) h += '<div class="card"><h2>Worth noting</h2>' + flags.map(f => '<p class="flag '+f.level+'">'+esc(f.text)+'</p>').join('') + '<p class="muted" style="margin:10px 0 0">Based on what was logged. These are counts, not advice.</p></div>';
+
+  const hd = countDays(map, from, t), ad = acuteDays(from, t).all.size;
+  const durs = done.map(a => a.endTs - a.startTs), pains = atts.filter(a => a.peakPain != null).map(a => a.peakPain);
+  const disab = atts.filter(a => a.disability === 'bed rest' || a.disability === 'missed work or school').length;
+  const tile = (v, l) => '<div class="tile"><b>'+esc(v)+'</b><span>'+esc(l)+'</span></div>';
+  h += '<div class="tiles">' +
+    tile(hd, 'headache days' + (W > 30 ? ' (about ' + (Math.round(hd / (W / 30) * 10) / 10) + ' a month)' : '')) +
+    tile(atts.length, 'attacks') +
+    tile(durs.length ? fmtDur(median(durs)) : '–', 'typical length') +
+    tile(pains.length ? (Math.round(pains.reduce((s, x) => s + x, 0) / pains.length * 10) / 10) + '/10' : '–', 'average worst pain') +
+    tile(disab, 'attacks with bed rest or missed work') +
+    tile(ad, 'days with acute medication') + '</div>';
+
+  const months = monthsBack(W === 30 ? 3 : W === 90 ? 4 : 12);
+  h += barChart('c-hd', 'Headache days per month', 'Last ' + months.length + ' months. The current month is lighter because it isn’t over yet.',
+    months.map(m => { const v = countDays(map, m.from, m.to); return { v, label:m.label, long:m.long + (m.partial ? ' (so far)' : ''), part:m.partial, tip:m.long + (m.partial ? ' so far' : '') + ': ' + v + ' headache day' + (v === 1 ? '' : 's') }; }),
+    { color:'var(--p3)', ref:RULES.highFrequencyHeadacheDays, refLabel:RULES.highFrequencyHeadacheDays + ' days', unit:'Headache days' });
+
+  h += painChart(atts, fromTs);
+
+  const usedAcute = S.meds.filter(m => m.use === 'acute');
+  if (usedAcute.length || ad){
+    h += barChart('c-md', 'Days with acute medication', 'Per month, any medication taken for an attack.',
+      months.map(m => { const r = acuteDays(m.from, m.to); const v = r.all.size;
+        const parts = Object.keys(r.by).map(c => CLASS_LABEL(c) + ' ' + r.by[c].size).join(', ');
+        return { v, label:m.label, long:m.long + (m.partial ? ' (so far)' : '') + (parts ? ' — ' + parts : ''), part:m.partial, tip:m.long + (m.partial ? ' so far' : '') + ': ' + v + ' day' + (v === 1 ? '' : 's') + (parts ? ' (' + parts + ')' : '') }; }),
+      { color:'var(--info)', unit:'Days' });
+  }
+
+  // medication effectiveness
+  const meds = {};
+  for (const a of atts) for (const x of a.meds){ const m = medOf(x.medId); if (m && m.use !== 'acute') continue; const r = meds[x.medId] = meds[x.medId] || { uses:0, none:0, partial:0, complete:0 }; r.uses++; if (x.relief2h) r[x.relief2h]++; }
+  const mids = Object.keys(meds);
+  if (mids.length){
+    h += '<div class="card"><h2>How well each medication worked</h2><p class="muted" style="margin:0 0 6px">Relief 2 hours after taking it: pain gone, some relief, or none. Shares are of the times an answer was given.</p><div class="scroll"><table class="t"><thead><tr><th>Medication</th><th class="n">Uses</th><th class="n">Gone</th><th class="n">Some</th><th class="n">None</th></tr></thead><tbody>' +
+      mids.map(id => { const r = meds[id], ans = r.none + r.partial + r.complete;
+        return '<tr><td>'+esc(medName(+id))+'</td><td class="n">'+r.uses+'</td>' + (ans < RULES.minUsesForMedStats
+          ? '<td colspan="3" class="muted">Not enough answers yet ('+ans+' of '+RULES.minUsesForMedStats+')</td>'
+          : '<td class="n">'+pct(r.complete, ans)+'</td><td class="n">'+pct(r.partial, ans)+'</td><td class="n">'+pct(r.none, ans)+'</td>') + '</tr>'; }).join('') +
+      '</tbody></table></div></div>';
+  }
+
+  // triggers
+  const tr = triggerRows(from, t);
+  h += '<div class="card"><h2>Check-ins and attacks</h2><p class="muted" style="margin:0 0 6px">How often an attack started the same day or the next day. This shows association, not proof.</p>';
+  if (tr.rows.length){
+    h += '<table class="t"><thead><tr><th>On days with…</th><th class="n">Attack: with · without</th></tr></thead><tbody>' +
+      tr.rows.map(r => '<tr><td>'+esc(r.name)+'</td><td class="n"><strong>'+pct(r.ey, r.en)+'</strong> · '+pct(r.ny, r.nn)+'<br><span class="muted" style="font-size:12px">'+r.en+' days · '+r.nn+' days</span></td></tr>').join('') + '</tbody></table>' +
+      '<p class="muted" style="margin:8px 0 0">Example: 60% · 30% means an attack followed 60% of days with it and 30% of days without. Each item needs at least '+RULES.minExposureDaysForTriggerStats+' days of each kind.</p>';
+  } else h += '<p class="muted" style="margin:0">Not enough check-ins yet ('+tr.days+' in this period). Each item needs at least '+RULES.minExposureDaysForTriggerStats+' days with it and '+RULES.minExposureDaysForTriggerStats+' without.</p>';
+  h += '</div>';
+
+  const noted = {}; for (const a of atts) for (const x of a.suspectedTriggers) noted[x] = (noted[x] || 0) + 1;
+  const nrows = Object.entries(noted).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  if (nrows.length) h += '<div class="card"><h2>Triggers noted on attacks</h2><p class="muted" style="margin:0 0 6px">What was suspected at the time, by number of attacks.</p>' + hbars(nrows.map(([l, n]) => [CLASS_LABEL(l), n]), 'var(--p2)') + '</div>';
+
+  if (atts.length >= 5){
+    const wd = [0,0,0,0,0,0,0]; atts.forEach(a => wd[new Date(a.startTs).getDay()]++);
+    h += '<div class="card"><h2>Attacks by day of the week</h2>' + hbars(['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'].map((l, i) => [l, wd[i]]), 'var(--text3)') + '</div>';
+  }
+  $('insights').innerHTML = h;
+}
+
 function medListHtml(){
   if (!S.meds.length) return '<p class="muted">No medications added yet.</p>';
   const sorted = S.meds.slice().sort((a, b) => (b.active - a.active) || a.name.localeCompare(b.name));
@@ -725,7 +940,7 @@ function renderSettings(){
   h += '<div class="card"><h2>During an attack</h2><label class="check" style="margin:0"><input type="checkbox" data-set="dimMode"'+(s.dimMode !== false ? ' checked' : '')+'> Dim the screen while an attack is in progress</label></div>';
   const ct = s.customTriggers || [];
   h += '<div class="card"><h2>Your own triggers</h2>' + (ct.length ? '<p class="muted" style="margin-top:0">Ones you typed in. Removing one keeps it on past entries.</p><div class="chips">' + ct.map(t => '<button class="chip" data-act="rmtrig" data-v="'+esc(t)+'" aria-label="Remove '+esc(t)+'">'+esc(t)+' ✕</button>').join('') + '</div>' : '<p class="muted" style="margin:0">None yet. Type one into “Something else…” on an attack or check-in.</p>') + '</div>';
-  h += errorBanner() + storageCard() + '<p class="muted">Version '+esc(APP_VERSION)+' · stage 2. Coming next: insights and the doctor report.</p>';
+  h += errorBanner() + storageCard() + '<p class="muted">Version '+esc(APP_VERSION)+' · stage 3. Coming next: the doctor report and exports.</p>';
   $('settings').innerHTML = h;
 }
 
@@ -778,6 +993,8 @@ function setField(t, d, val){
 
 document.addEventListener('click', e => {
   if (e.target.id === 'modal'){ closeModal(); return; }
+  const tip = e.target.closest('[data-tip]');
+  if (tip){ const cap = tip.closest('.chart').querySelector('.cap'); if (cap) cap.textContent = tip.dataset.tip; tip.closest('.chart').querySelectorAll('.on').forEach(x => x.classList.remove('on')); tip.classList.add('on'); return; }
   const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
   const d = b.dataset, sc = d.scope;
   switch (d.act){
@@ -800,6 +1017,7 @@ document.addEventListener('click', e => {
     case 'ciedit': openCheckinModal(d.date); break;
     case 'day': selDay = selDay === d.k ? null : d.k; render(); break;
     case 'more': listLimit += 30; render(); break;
+    case 'win': insWin = +d.v; render(); break;
     case 'rmtrig': S.settings.customTriggers = (S.settings.customTriggers || []).filter(x => x !== d.v); saveSettings(); break;
     case 'pain': apply(sc, t => { const v = +d.v; t.peakPain = t.peakPain === v ? null : v; }); break;
     case 'toggle': apply(sc, t => { const arr = d.f === 'auraTypes' ? t.aura.types : t[d.f]; const i = arr.indexOf(d.v); if (i < 0) arr.push(d.v); else arr.splice(i, 1); if (d.f === 'auraTypes' && arr.length) t.aura.present = true; }); break;
@@ -882,6 +1100,7 @@ document.addEventListener('change', e => {
   else if (d.set && S.settings){ S.settings[d.set] = el.type === 'checkbox' ? el.checked : (el.value.trim() || null); saveSettings(true); if (d.set === 'dimMode') render(); if (d.set === 'patientName') $('who').textContent = (el.value.trim() || 'Your') + "'s migraine log"; }
   else if (el.id === 'mu') $('prevDates').hidden = el.value !== 'preventive';
 });
+document.addEventListener('mouseover', e => { const tip = e.target.closest && e.target.closest('[data-tip]'); if (tip){ const cap = tip.closest('.chart').querySelector('.cap'); if (cap) cap.textContent = tip.dataset.tip; } });
 document.addEventListener('toggle', e => { if (e.target.id === 'det-live') detOpen = e.target.open; }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('modal').hidden) closeModal(); if (e.key === 'Enter' && e.target.id && e.target.id.startsWith('nt-')){ e.preventDefault(); const b = e.target.parentNode.querySelector('[data-act=addtrig]'); if (b) b.click(); } });
 
@@ -893,7 +1112,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 /* ================= boot ================= */
 function start(data){
   if (data && data.tab) tab = data.tab;
-  $('ver').textContent = 'v' + APP_VERSION + ' · stage 2';
+  $('ver').textContent = 'v' + APP_VERSION + ' · stage 3';
   migrate(); loadLocal();
   showConnect = !gh; setupReady = !online();
   render();
