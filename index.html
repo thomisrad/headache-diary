@@ -47,6 +47,46 @@ label{display:block;font-size:14px;color:var(--text2);margin:12px 0 4px}
 .pill.b3{color:#fff}.pill.b0{background:var(--bg3);color:var(--text2)}
 :root.dim{color-scheme:dark;--bg:#161616;--bg2:#0d0d0d;--bg3:#232322;--text:#9c9c97;--text2:#7c7c77;--text3:#5c5c58;--line:rgba(255,255,255,.08);--info-bg:#14212e;--info:#7495b5;--warn-bg:#2a1e0e;--warn:#b48a4c;--ok-bg:#17220f;--ok:#7f9a60;--bad-bg:#2a1414;--bad:#b47a7a;--p1:#8c7752;--p2:#8c5c3a;--p3:#7c2d21}
 :root.dim button{min-height:56px}:root.dim .primary{background:#2d2d2b;color:#b8b8b3}:root.dim .live{border-color:#4a2a24}
+/* doctor report: fixed print colours in every theme */
+#printroot{display:none}
+.paper{background:#fff;color:#1a1a18;border-radius:8px;padding:14px;box-shadow:0 1px 4px rgba(0,0,0,.15);overflow-x:auto}
+.rp{color:#1a1a18;font:11pt/1.35 -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;--p1:#f2d39b;--p2:#e8955a;--p3:#c2412d}
+.paper .rp{font-size:12px}
+.rp-page+.rp-page{border-top:2px dashed #ccc;margin-top:18px;padding-top:14px}
+.rp h1{font-size:1.7em;margin:0;line-height:1.1}.rp h2{font-size:1.15em;margin:1.1em 0 .4em}
+.rp-head{display:flex;justify-content:space-between;gap:12px;border-bottom:2px solid #1a1a18;padding-bottom:6px;flex-wrap:wrap}
+.rp-head p{margin:2px 0 0}.rp-meta{text-align:right;font-size:.85em;color:#555}
+.rp-boxes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.rp-box{border:1px solid #ccc;border-radius:6px;padding:6px 8px}.rp-box b{display:block;font-size:1.6em;line-height:1.1}.rp-box span{font-size:.8em;color:#555}
+.rp-cal{display:grid;gap:3px}
+.rp-row{display:grid;grid-template-columns:4.6em minmax(0,1fr) 1.8em;gap:6px;align-items:center}
+.rp-row span{font-size:.85em}.rp-row em{font-style:normal;font-weight:700;text-align:right;font-size:.9em}
+.rp-row div{display:grid;grid-template-columns:repeat(31,minmax(0,1fr));gap:2px}
+.rp-row i,.rp-key i{display:block;aspect-ratio:1;background:#eeece8;border-radius:2px;position:relative}
+.rp-row i.x{background:none}.rp-row i.o{background:#f7f6f3}
+.rp i.b1{background:var(--p1)}.rp i.b2{background:var(--p2)}.rp i.b3{background:var(--p3)}.rp i.h0{background:#fff;box-shadow:inset 0 0 0 1.5px var(--p2)}
+.rp i.m::after{content:"";position:absolute;left:50%;top:50%;width:36%;height:36%;transform:translate(-50%,-50%);border-radius:50%;background:#1a1a18}
+.rp i.b3.m::after{background:#fff}
+.rp-days i{background:none!important;aspect-ratio:auto;font-style:normal;font-size:.7em;color:#777}
+.rp-key{font-size:.8em;color:#555;margin:6px 0 0}.rp-key i{display:inline-block;width:.9em;vertical-align:-1px;margin:0 3px 0 8px}
+.rp-flag{background:#fcebeb;color:#7a1f1f;border-radius:4px;padding:5px 8px;margin:4px 0}
+.rp-small{font-size:.82em;color:#666}
+.rp-q{border:1px solid #ccc;border-radius:6px;padding:8px;min-height:4.5em}
+.rp-t{width:100%;border-collapse:collapse;font-size:.92em}.rp-t th,.rp-t td{border-bottom:1px solid #ddd;padding:4px 5px;text-align:left;vertical-align:top}.rp-t th{font-size:.85em;color:#555}.rp-t .n{text-align:right}
+.rp-grid td.on{background:#cfe2f3;border-left:1px solid #fff}
+.rp-feat td:first-child{width:9.5em;font-weight:600}
+.rp-notes{margin:0;padding-left:1.1em;font-size:.92em}.rp-notes li{margin:2px 0}
+.rp-foot{font-size:.8em;color:#777;border-top:1px solid #ddd;margin-top:14px;padding-top:4px}
+@page{size:letter;margin:12mm 12mm 14mm;@bottom-center{content:"Self-recorded patient diary · page " counter(page) " of " counter(pages);font:9pt sans-serif;color:#777}}
+@media print{
+  body{background:#fff!important}
+  body>*:not(#printroot){display:none!important}
+  #printroot{display:block}
+  .rp-page{break-after:page}.rp-page:last-child{break-after:auto}
+  .rp-page+.rp-page{border:0;margin:0;padding:0}
+  .rp h2,.rp-row,.rp-t tr,.rp-box{break-inside:avoid}
+  .rp-foot{display:none}
+}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -61,7 +101,7 @@ h1{font-size:24px;margin:0;line-height:1.1}
 .badge.ok{background:var(--ok-bg);color:var(--ok)}.badge.err{background:var(--warn-bg);color:var(--warn)}.badge.syncing{background:var(--info-bg);color:var(--info)}
 .ver{display:block;text-align:right;font-size:12px;color:var(--text3);margin-top:4px}
 nav{display:flex;gap:4px}
-nav button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--text2);font-weight:600}
+nav{overflow-x:auto;scrollbar-width:none}nav button{flex:none;padding:0 10px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--text2);font-weight:600}
 nav button[aria-current=page]{color:var(--text);border-bottom-color:var(--text)}
 main{padding-top:16px;padding-bottom:48px}
 </style>
@@ -74,6 +114,7 @@ main{padding-top:16px;padding-bottom:48px}
     <button data-act="tab" data-tab="today" aria-current="page">Today</button>
     <button data-act="tab" data-tab="log">Log</button>
     <button data-act="tab" data-tab="insights">Insights</button>
+    <button data-act="tab" data-tab="report">Report</button>
     <button data-act="tab" data-tab="settings">Settings</button>
   </nav>
 </header>
@@ -168,6 +209,7 @@ summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weig
   <section id="today" hidden></section>
   <section id="log" hidden></section>
   <section id="insights" hidden></section>
+  <section id="report" hidden></section>
   <section id="settings" hidden></section>
   <p class="muted" style="text-align:center;margin-top:24px">This diary records what you enter. It does not give medical advice.</p>
 </main>
@@ -177,12 +219,13 @@ summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weig
 .box{background:var(--bg);width:100%;max-width:560px;max-height:90vh;overflow:auto;border-radius:12px 12px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
 @media(min-width:600px){.modal{align-items:center}.box{border-radius:12px}}
 </style>
+<div id="printroot"></div>
 <div id="modal" class="modal" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="mtitle"><div id="mbody"></div></div></div>
 
 <script>
 {
 /* ================= CONFIG and RULES ================= */
-const APP_VERSION = '0.4.0';
+const APP_VERSION = '0.5.0';
 const CONFIG = {
   appName: 'Headache diary',
   triggers: ['poor sleep','too much sleep','stress','let-down after stress','skipped meal','dehydration','alcohol','caffeine change','bright or flickering light','strong smell','screen time','weather change','travel','exercise','estrogen','progesterone','food related','medication (other)'],
@@ -231,7 +274,7 @@ function onConnectivityChange(cb){ addEventListener('online', () => cb(true)); a
 let S = { attacks:[], checkins:[], meds:[], settings:null, tombs:[] };
 let tab = 'today', viewMonth = null, draft = null, draftMed = null, modalKind = null;
 let badgeState = 'local', storageWarn = false, setupReady = false, detOpen = false;
-let insWin = 90, setupName = '', selDay = null, listLimit = 30, ciDate = null, ciShow = false, ciModalDate = null;
+let rep = { period:'90', from:null, to:null }, repMsg = '', insWin = 90, setupName = '', selDay = null, listLimit = 30, ciDate = null, ciShow = false, ciModalDate = null;
 
 function migrate(){
   const meta = storageGet(K.meta, { schemaVersion: 0 });
@@ -512,7 +555,7 @@ function confirmModal(title, text, okLabel, act, id){
 function render(){
   $('connect').hidden = !showConnect;
   document.documentElement.classList.toggle('dim', !!(!showConnect && S.settings && S.settings.dimMode !== false && ongoing()));
-  if (showConnect){ ['waiting','setup','today','log','insights','settings','tabs'].forEach(i => $(i).hidden = true); renderConnect(); return; }
+  if (showConnect){ ['waiting','setup','today','log','insights','report','settings','tabs'].forEach(i => $(i).hidden = true); renderConnect(); return; }
   const needSetup = !S.settings;
   $('waiting').hidden = !(needSetup && !setupReady);
   $('setup').hidden = !(needSetup && setupReady);
@@ -520,11 +563,12 @@ function render(){
   $('today').hidden = needSetup || tab !== 'today';
   $('log').hidden = needSetup || tab !== 'log';
   $('insights').hidden = needSetup || tab !== 'insights';
+  $('report').hidden = needSetup || tab !== 'report';
   $('settings').hidden = needSetup || tab !== 'settings';
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
   $('who').textContent = S.settings && S.settings.patientName ? S.settings.patientName + "'s migraine log" : 'Migraine and headache log';
   if (needSetup){ if (setupReady) renderSetup(); return; }
-  if (tab === 'today') renderToday(); else if (tab === 'log') renderLog(); else if (tab === 'insights') renderInsights(); else renderSettings();
+  if (tab === 'today') renderToday(); else if (tab === 'log') renderLog(); else if (tab === 'insights') renderInsights(); else if (tab === 'report') renderReport(); else renderSettings();
 }
 
 function chipSet(scope, field, opts, sel, multi){
@@ -590,7 +634,7 @@ function monthCard(){
   for (let d = 1; d <= days; d++){
     const k = dayKey(new Date(y, m, d)), has = map.has(k), p = map.get(k);
     if (has) count++;
-    const cls = [has ? (p ? 'b'+band(p) : 'hd0') : '', k === tk ? 'today' : '', k > tk ? 'fut' : '', k === selDay ? 'sel' : ''].join(' ');
+    const cls = [has ? (p != null ? 'b'+Math.max(1, band(p)) : 'hd0') : '', k === tk ? 'today' : '', k > tk ? 'fut' : '', k === selDay ? 'sel' : ''].join(' ');
     const lab = fmtDay(k) + (has ? ', headache' + (p != null ? ', worst '+p+' of 10' : '') : '') + (medDays.has(k) ? ', medication taken' : '') + (ciDays.has(k) ? ', check-in done' : '');
     cells += '<button class="'+cls+'" data-act="day" data-k="'+k+'" aria-label="'+esc(lab)+'"'+(k > tk ? ' disabled' : '')+'>'+d+(medDays.has(k) ? '<i class="dot"></i>' : '')+(ciDays.has(k) ? '<i class="tick"></i>' : '')+'</button>';
   }
@@ -748,8 +792,8 @@ function acuteDays(fromKey, toKey){
   }
   return { by, all };
 }
-function monthsBack(n){
-  const out = [], now = new Date();
+function monthsBack(n, now){
+  const out = []; now = now || new Date();
   for (let i = n - 1; i >= 0; i--){
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1), e = new Date(d.getFullYear(), d.getMonth() + 1, 0);
     out.push({ key: dayKey(d).slice(0, 7), from: dayKey(d), to: dayKey(e), label: d.toLocaleDateString('en-US', { month:'short' }), long: d.toLocaleDateString('en-US', { month:'long', year:'numeric' }), partial: i === 0 });
@@ -762,8 +806,8 @@ const pct = (n, d) => d ? Math.round(100 * n / d) + '%' : '–';
 
 // VERIFY: medication-overuse and frequency flags. Thresholds come from RULES (ICHD-3 based).
 // They only describe counts in neutral words; they never advise.
-function computeFlags(){
-  const out = [], t = dayKey(new Date()), f = shiftDay(t, -29);
+function computeFlags(endKey){
+  const out = [], t = endKey || dayKey(new Date()), f = shiftDay(t, -29);
   const { by } = acuteDays(f, t), limitedDays = new Set();
   let limitedClasses = 0, anyRed = false;
   for (const c of Object.keys(by)){
@@ -775,7 +819,7 @@ function computeFlags(){
   }
   if (!anyRed && limitedClasses > 1 && limitedDays.size >= RULES.medOveruseDays.anyAcuteCombined)
     out.push({ level:'bad', text: 'Acute medication of more than one type taken on ' + limitedDays.size + ' days in the last 30. Your doctor may want to review this.' });
-  const months = monthsBack(RULES.sustainedMonths + 1).slice(0, -1), map = dayMap();
+  const months = monthsBack(RULES.sustainedMonths + 1, keyDate(t)).slice(0, -1), map = dayMap();
   const counts = months.map(m => countDays(map, m.from, m.to));
   if (counts.every(n => n >= RULES.highFrequencyHeadacheDays))
     out.push({ level:'bad', text: RULES.highFrequencyHeadacheDays + ' or more headache days a month for the last ' + RULES.sustainedMonths + ' months (' + counts.join(', ') + '). Worth discussing with your doctor.' });
@@ -914,6 +958,156 @@ function renderInsights(){
   $('insights').innerHTML = h;
 }
 
+/* ================= doctor report and exports ================= */
+// Browser helpers (swap for native Filesystem / Share / PDF plugins in a Capacitor build)
+function saveFile(name, blob){
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = name; a.style.display = 'none'; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 4000);
+}
+async function shareFiles(files, title){
+  try {
+    if (navigator.canShare && navigator.canShare({ files })){ await navigator.share({ files, title }); return 'shared'; }
+  } catch(e){ if (e && e.name === 'AbortError') return 'cancelled'; }
+  files.forEach((f, i) => setTimeout(() => saveFile(f.name, f), i * 600));
+  return 'downloaded';
+}
+function printReport(html, title){
+  const root = $('printroot'); root.innerHTML = html;
+  const old = document.title; document.title = title;
+  const done = () => { document.title = old; root.innerHTML = ''; removeEventListener('afterprint', done); };
+  addEventListener('afterprint', done);
+  setTimeout(() => { try { window.print(); } catch(e){ done(); } }, 50);
+}
+
+function reportRange(){
+  const t = dayKey(new Date()), r = rep;
+  if (r.period === 'custom' && r.from && r.to && r.from <= r.to) return { from:r.from, to: r.to > t ? t : r.to };
+  const n = r.period === 'custom' ? 90 : +r.period;
+  return { from: shiftDay(t, -(n - 1)), to: t };
+}
+function monthsBetween(fromKey, toKey){
+  const out = []; let d = keyDate(fromKey.slice(0, 7) + '-01');
+  while (dayKey(d) <= toKey){
+    const e = new Date(d.getFullYear(), d.getMonth() + 1, 0);
+    out.push({ key: dayKey(d).slice(0, 7), from: dayKey(d), to: dayKey(e), label: d.toLocaleDateString('en-US', { month:'short', year:'numeric' }), days: e.getDate(), first: d.getDay() });
+    d = new Date(d.getFullYear(), d.getMonth() + 1, 1);
+  }
+  return out;
+}
+const longDate = k => keyDate(k).toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
+
+function buildReport(){
+  const { from, to } = reportRange(), s = S.settings, fromTs = keyDate(from).getTime(), toTs = keyDate(to).getTime() + DAY;
+  const span = Math.round((toTs - fromTs) / DAY), perMonth = v => Math.round(v / (span / 30.44) * 10) / 10;
+  const map = dayMap(), atts = S.attacks.filter(a => a.startTs < toTs && (a.endTs ?? Date.now()) >= fromTs).sort((a, b) => a.startTs - b.startTs);
+  const n = atts.length, hd = countDays(map, from, to), med = acuteDays(from, to);
+  const durs = atts.filter(a => !a.ongoing).map(a => a.endTs - a.startTs), pains = atts.filter(a => a.peakPain != null).map(a => a.peakPain);
+  const disab = atts.filter(a => a.disability === 'bed rest' || a.disability === 'missed work or school').length;
+  const months = monthsBetween(from, to);
+  const medDays = new Set(); for (const a of S.attacks) for (const x of a.meds){ const m = medOf(x.medId); if (!m || m.use === 'acute') medDays.add(dayKey(new Date(x.takenTs))); }
+  const P = x => x == null ? '–' : x;
+  const box = (v, l) => '<div class="rp-box"><b>'+esc(v)+'</b><span>'+esc(l)+'</span></div>';
+
+  // page 1
+  let p1 = '<div class="rp-head"><div><h1>Headache diary summary</h1><p>'+esc(s.patientName || '')+(s.dateOfBirth ? ' · born '+esc(longDate(s.dateOfBirth)) : '')+(s.doctorName ? ' · for '+esc(s.doctorName) : '')+'</p></div>' +
+    '<div class="rp-meta">'+esc(longDate(from))+' to '+esc(longDate(to))+' ('+span+' days)<br>Generated '+esc(longDate(dayKey(new Date())))+' · v'+esc(APP_VERSION)+'</div></div>';
+  p1 += '<div class="rp-boxes">' +
+    box(perMonth(hd), 'headache days per month (' + hd + ' in total)') + box(n, 'attacks') +
+    box(durs.length ? fmtDur(median(durs)) : '–', 'median attack length') +
+    box(pains.length ? (Math.round(pains.reduce((a, b) => a + b, 0) / pains.length * 10) / 10) + '/10' : '–', 'average worst pain') +
+    box(disab, 'attacks with bed rest or missed work') + box(perMonth(med.all.size), 'acute-medication days per month (' + med.all.size + ' in total)') + '</div>';
+  p1 += '<h2>Headache calendar</h2><div class="rp-cal">' + months.map(m => {
+    let cells = '';
+    for (let d = 1; d <= 31; d++){
+      if (d > m.days){ cells += '<i class="x"></i>'; continue; }
+      const k = m.key + '-' + pad(d), inR = k >= from && k <= to, has = map.has(k), p = map.get(k);
+      cells += '<i class="'+(!inR ? 'o' : has ? (p != null ? 'b'+Math.max(1, band(p)) : 'h0') : '')+(inR && medDays.has(k) ? ' m' : '')+'"></i>';
+    }
+    return '<div class="rp-row"><span>'+esc(m.label)+'</span><div>'+cells+'</div><em>'+countDays(map, m.from < from ? from : m.from, m.to > to ? to : m.to)+'</em></div>';
+  }).join('') + '<div class="rp-row rp-days"><span></span><div>'+[1,5,10,15,20,25,30].map(d => '<i style="grid-column:'+d+'">'+d+'</i>').join('')+'</div><em>days</em></div></div>' +
+    '<p class="rp-key"><i class="b1"></i>mild 1–3 <i class="b2"></i>moderate 4–6 <i class="b3"></i>severe 7–10 <i class="h0"></i>pain not recorded <i class="m"></i>acute medication taken · number at right = headache days that month</p>';
+  const flags = computeFlags(to);
+  if (flags.length) p1 += '<h2>Patterns flagged by the diary</h2>' + flags.map(f => '<p class="rp-flag">'+esc(f.text)+'</p>').join('') + '<p class="rp-small">Counts from the diary using common guideline thresholds. Not a diagnosis.</p>';
+  p1 += '<h2>Questions for my doctor</h2><div class="rp-q">' + (s.reportQuestions ? esc(s.reportQuestions).replace(/\n/g, '<br>') : '<span class="rp-small">None written.</span>') + '</div>';
+
+  // page 2
+  let p2 = '<h2>Acute medications</h2>';
+  const mrows = {};
+  for (const a of atts) for (const x of a.meds){ const m = medOf(x.medId); if (m && m.use !== 'acute') continue;
+    const r = mrows[x.medId] = mrows[x.medId] || { days:new Set(), uses:0, complete:0, partial:0, none:0 };
+    r.uses++; r.days.add(dayKey(new Date(x.takenTs))); if (x.relief2h) r[x.relief2h]++; }
+  const ids = Object.keys(mrows);
+  p2 += ids.length ? '<table class="rp-t"><thead><tr><th>Medication</th><th>Type</th><th class="n">Days used</th><th class="n">Per month</th><th class="n">Relief at 2 h: gone / some / none</th></tr></thead><tbody>' +
+    ids.map(id => { const r = mrows[id], m = medOf(+id), ans = r.complete + r.partial + r.none;
+      return '<tr><td>'+esc(medName(+id))+(m && m.defaultDose ? ' <span class="rp-small">'+esc(m.defaultDose)+'</span>' : '')+'</td><td>'+esc(m ? m.class : '')+'</td><td class="n">'+r.days.size+'</td><td class="n">'+perMonth(r.days.size)+'</td><td class="n">'+(ans ? r.complete+' / '+r.partial+' / '+r.none+' <span class="rp-small">of '+ans+' answered</span>' : '<span class="rp-small">no answers</span>')+'</td></tr>'; }).join('') + '</tbody></table>'
+    : '<p class="rp-small">No acute medication logged in this period.</p>';
+
+  const prev = S.meds.filter(m => m.use === 'preventive');
+  p2 += '<h2>Preventive medication and headache days</h2><table class="rp-t rp-grid"><thead><tr><th></th>'+months.map(m => '<th class="n">'+esc(m.label)+'</th>').join('')+'</tr></thead><tbody>' +
+    '<tr><td>Headache days</td>'+months.map(m => '<td class="n"><b>'+countDays(map, m.from < from ? from : m.from, m.to > to ? to : m.to)+'</b></td>').join('')+'</tr>' +
+    prev.map(m => '<tr><td>'+esc(m.name)+(m.defaultDose ? ' '+esc(m.defaultDose) : '')+'<br><span class="rp-small">'+(m.preventiveStart ? 'from '+esc(longDate(m.preventiveStart)) : 'start date not recorded')+(m.preventiveStop ? ' to '+esc(longDate(m.preventiveStop)) : '')+'</span></td>' +
+      months.map(mo => { const on = m.preventiveStart && m.preventiveStart <= mo.to && (!m.preventiveStop || m.preventiveStop >= mo.from); return '<td class="'+(on ? 'on' : '')+'"></td>'; }).join('')+'</tr>').join('') +
+    '</tbody></table>' + (prev.length ? '' : '<p class="rp-small">No preventive medication recorded.</p>');
+
+  const share = (arr) => { const c = {}; arr.forEach(x => c[x] = (c[x] || 0) + 1); return Object.entries(c).sort((a, b) => b[1] - a[1]).map(([k, v]) => esc(k)+' '+Math.round(100 * v / n)+'%').join(', '); };
+  if (n){
+    const aura = atts.filter(a => a.aura.present).length;
+    p2 += '<h2>Attack features <span class="rp-small">(share of '+n+' attacks)</span></h2><table class="rp-t rp-feat"><tbody>' +
+      '<tr><td>Aura</td><td>'+Math.round(100 * aura / n)+'%'+(atts.some(a => a.aura.types.length) ? ' · '+share(atts.flatMap(a => a.aura.types)) : '')+'</td></tr>' +
+      '<tr><td>Symptoms</td><td>'+(share(atts.flatMap(a => a.symptoms)) || '–')+'</td></tr>' +
+      '<tr><td>Where it hurts</td><td>'+(share(atts.flatMap(a => a.locations)) || '–')+'</td></tr>' +
+      '<tr><td>Effect on the day</td><td>'+(share(atts.map(a => a.disability).filter(Boolean)) || '–')+'</td></tr>' +
+      '<tr><td>Suspected triggers</td><td>'+(share(atts.flatMap(a => a.suspectedTriggers)) || '–')+' <span class="rp-small">(self-reported, association only)</span></td></tr></tbody></table>';
+  }
+  if (s.reportNotes !== false){
+    const notes = atts.filter(a => a.notes).slice(-14);
+    if (notes.length) p2 += '<h2>Notes</h2><ul class="rp-notes">' + notes.map(a => { const t = a.notes.replace(/\s+/g, ' '); return '<li><b>'+esc(keyDate(dayKey(new Date(a.startTs))).toLocaleDateString('en-US', { month:'short', day:'numeric' }))+'</b> '+esc(t.length > 110 ? t.slice(0, 107) + '…' : t)+'</li>'; }).join('') + '</ul>';
+  }
+  const foot = '<p class="rp-foot">Self-recorded patient diary. Not a diagnosis.</p>';
+  return { html: '<div class="rp"><section class="rp-page">'+p1+foot+'</section><section class="rp-page">'+p2+foot+'</section></div>', from, to };
+}
+
+function renderReport(){
+  const r = rep, { from, to } = reportRange(), s = S.settings;
+  let h = errorBanner() + '<div class="card"><h2>Doctor report</h2><p class="muted" style="margin:0 0 10px">A summary of up to two pages to print, save as a PDF, or show on the phone.</p>' +
+    '<div class="wins" role="group" aria-label="Report period">' + [['30','1 month'],['90','3 months'],['180','6 months'],['custom','Custom']].map(([v, l]) => '<button data-act="rper" data-v="'+v+'" aria-pressed="'+(r.period === v)+'">'+l+'</button>').join('') + '</div>' +
+    (r.period === 'custom' ? '<div class="row" style="align-items:flex-start"><div style="flex:1 1 140px"><label for="rf">From</label><input type="date" id="rf" data-rep="from" value="'+esc(r.from || from)+'" max="'+dayKey(new Date())+'"></div><div style="flex:1 1 140px"><label for="rt">To</label><input type="date" id="rt" data-rep="to" value="'+esc(r.to || to)+'" max="'+dayKey(new Date())+'"></div></div>' : '') +
+    '<p class="muted" style="margin:6px 0 0">'+esc(longDate(from))+' to '+esc(longDate(to))+'</p>' +
+    '<label for="rq">Questions for my doctor</label><textarea id="rq" rows="3" data-rep="questions" placeholder="e.g. Is it OK to take a triptan twice in one day?">'+esc(s.reportQuestions || '')+'</textarea>' +
+    '<label class="check"><input type="checkbox" data-rep="notes"'+(s.reportNotes !== false ? ' checked' : '')+'> Include attack notes</label>' +
+    '<div class="row" style="margin-top:14px"><button class="primary" style="flex:1 1 100%" data-act="rpdf">Save as PDF or print</button><button style="flex:1" data-act="rcsv">Share CSV</button><button style="flex:1" data-act="rcsvdl">Download CSV</button></div>' +
+    '<p class="muted" style="margin:8px 0 0">In the print screen, choose <strong>Save as PDF</strong> as the printer, then send the file to the doctor’s office or bring it along.</p>' +
+    (repMsg ? '<p class="note card" style="margin:10px 0 0;padding:10px 12px">'+esc(repMsg)+'</p>' : '') + '</div>';
+  h += '<h3 style="margin:16px 4px 8px">Preview</h3><div class="paper">' + buildReport().html + '</div>';
+  $('report').innerHTML = h;
+}
+
+/* CSV: real 0 stays 0, null is blank, every text field quoted and escaped */
+function csvCell(v){
+  if (v == null) return '';
+  if (typeof v === 'number') return String(v);
+  if (typeof v === 'boolean') return v ? 'yes' : 'no';
+  let s = String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return '"' + s.replace(/"/g, '""') + '"';
+}
+const csvTime = ts => ts == null ? null : toInput(ts).replace('T', ' ');
+function buildCsv(){
+  const { from, to } = reportRange(), fromTs = keyDate(from).getTime(), toTs = keyDate(to).getTime() + DAY;
+  const atts = S.attacks.filter(a => a.startTs >= fromTs && a.startTs < toTs).sort((a, b) => a.startTs - b.startTs);
+  const A = [['Start','End','Duration (h)','Peak pain','Locations','Aura','Aura types','Symptoms','Disability','Medications','Suspected triggers','Notes']].map(r => r.map(csvCell).join(','));
+  for (const a of atts) A.push([csvTime(a.startTs), csvTime(a.endTs), a.endTs ? Math.round((a.endTs - a.startTs) / 36e5 * 10) / 10 : null, a.peakPain,
+    a.locations.join('; '), a.aura.present, a.aura.types.join('; '), a.symptoms.join('; '), a.disability,
+    a.meds.map(x => [medName(x.medId), x.dose || '', csvTime(x.takenTs), x.relief2h ? 'relief at 2 h: ' + x.relief2h : ''].filter(Boolean).join(' ')).join('; '),
+    a.suspectedTriggers.join('; '), a.notes].map(csvCell).join(','));
+  const cis = S.checkins.filter(c => c.date >= from && c.date <= to).sort((a, b) => a.date < b.date ? -1 : 1);
+  const C = [['Date','Sleep hours','Sleep quality (1-5)','Stress (1-5)','Caffeine cups','Water glasses','Alcohol','Skipped meal','Exercise','Other triggers','Notes'].map(csvCell).join(',')];
+  for (const c of cis) C.push([c.date, c.sleepHours, c.sleepQuality, c.stress, c.caffeineCups, c.waterGlasses, c.alcohol, c.skippedMeal, c.exercise, c.otherTriggers.join('; '), c.notes].map(csvCell).join(','));
+  const mk = (rows, name) => new File(['\ufeff' + rows.join('\r\n') + '\r\n'], name, { type:'text/csv' });
+  const tag = from + '_to_' + to;
+  return [mk(A, 'headache-attacks_' + tag + '.csv'), mk(C, 'headache-checkins_' + tag + '.csv')];
+}
+
 function medListHtml(){
   if (!S.meds.length) return '<p class="muted">No medications added yet.</p>';
   const sorted = S.meds.slice().sort((a, b) => (b.active - a.active) || a.name.localeCompare(b.name));
@@ -940,7 +1134,7 @@ function renderSettings(){
   h += '<div class="card"><h2>During an attack</h2><label class="check" style="margin:0"><input type="checkbox" data-set="dimMode"'+(s.dimMode !== false ? ' checked' : '')+'> Dim the screen while an attack is in progress</label></div>';
   const ct = s.customTriggers || [];
   h += '<div class="card"><h2>Your own triggers</h2>' + (ct.length ? '<p class="muted" style="margin-top:0">Ones you typed in. Removing one keeps it on past entries.</p><div class="chips">' + ct.map(t => '<button class="chip" data-act="rmtrig" data-v="'+esc(t)+'" aria-label="Remove '+esc(t)+'">'+esc(t)+' ✕</button>').join('') + '</div>' : '<p class="muted" style="margin:0">None yet. Type one into “Something else…” on an attack or check-in.</p>') + '</div>';
-  h += errorBanner() + storageCard() + '<p class="muted">Version '+esc(APP_VERSION)+' · stage 3. Coming next: the doctor report and exports.</p>';
+  h += errorBanner() + storageCard() + '<p class="muted">Version '+esc(APP_VERSION)+' · stage 4. Coming next: backup and restore.</p>';
   $('settings').innerHTML = h;
 }
 
@@ -1018,6 +1212,14 @@ document.addEventListener('click', e => {
     case 'day': selDay = selDay === d.k ? null : d.k; render(); break;
     case 'more': listLimit += 30; render(); break;
     case 'win': insWin = +d.v; render(); break;
+    case 'rper': rep.period = d.v; repMsg = ''; render(); break;
+    case 'rpdf': { const r = buildReport(); printReport(r.html, 'headache-report_' + r.from + '_to_' + r.to); break; }
+    case 'rcsv': case 'rcsvdl': {
+      const files = buildCsv();
+      if (d.act === 'rcsvdl'){ files.forEach((f, i) => setTimeout(() => saveFile(f.name, f), i * 600)); repMsg = 'Two files saved to Downloads: attacks and check-ins.'; render(); break; }
+      shareFiles(files, 'Headache diary data').then(res => { repMsg = res === 'downloaded' ? 'Sharing isn’t available here, so the two files were saved to Downloads instead.' : res === 'shared' ? 'Shared.' : ''; render(); });
+      break;
+    }
     case 'rmtrig': S.settings.customTriggers = (S.settings.customTriggers || []).filter(x => x !== d.v); saveSettings(); break;
     case 'pain': apply(sc, t => { const v = +d.v; t.peakPain = t.peakPain === v ? null : v; }); break;
     case 'toggle': apply(sc, t => { const arr = d.f === 'auraTypes' ? t.aura.types : t[d.f]; const i = arr.indexOf(d.v); if (i < 0) arr.push(d.v); else arr.splice(i, 1); if (d.f === 'auraTypes' && arr.length) t.aura.present = true; }); break;
@@ -1096,6 +1298,11 @@ document.addEventListener('change', e => {
   const el = e.target, d = el.dataset;
   if (d.scope === 'live' && d.f){ const a = ongoing(); if (a){ setField(a, d, el.value); saveAttack(a, true); } }
   else if (d.scope === 'modal' && d.f && draft) setField(draft, d, el.value);
+  else if (d.rep){
+    if (d.rep === 'from' || d.rep === 'to'){ rep[d.rep] = el.value || null; render(); }
+    else if (d.rep === 'questions'){ S.settings.reportQuestions = el.value.trim() ? el.value : null; saveSettings(true); render(); }
+    else if (d.rep === 'notes'){ S.settings.reportNotes = el.checked; saveSettings(true); render(); }
+  }
   else if (d.cdate) editCheckin(d.cdate, c => { c.notes = el.value.trim() ? el.value : null; }, true);
   else if (d.set && S.settings){ S.settings[d.set] = el.type === 'checkbox' ? el.checked : (el.value.trim() || null); saveSettings(true); if (d.set === 'dimMode') render(); if (d.set === 'patientName') $('who').textContent = (el.value.trim() || 'Your') + "'s migraine log"; }
   else if (el.id === 'mu') $('prevDates').hidden = el.value !== 'preventive';
@@ -1112,7 +1319,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 /* ================= boot ================= */
 function start(data){
   if (data && data.tab) tab = data.tab;
-  $('ver').textContent = 'v' + APP_VERSION + ' · stage 3';
+  $('ver').textContent = 'v' + APP_VERSION + ' · stage 4';
   migrate(); loadLocal();
   showConnect = !gh; setupReady = !online();
   render();
